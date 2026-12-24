@@ -77,10 +77,6 @@ function paymentTone(status: string | undefined): Tone {
   return 'neutral';
 }
 
-function orderTone(order: SavedOrder): Tone {
-  return order.status === 'paid' ? 'success' : 'warn';
-}
-
 const toneClass: Record<Tone, string> = {
   success: 'bg-leaf-100 text-leaf-700',
   warn: 'bg-saffron-100 text-[#8a5a00]',

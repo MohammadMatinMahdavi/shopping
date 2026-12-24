@@ -5,7 +5,7 @@ import ProductVisual from './ProductVisual.vue';
 import { useShopStore } from '../stores/shop';
 import { getImageSlug } from '../data/catalog';
 import { getPackBackground } from '../data/packs';
-import { faNumber, toman } from '../lib/format';
+import { faNumber } from '../lib/format';
 import { scrollToId } from '../lib/scroll';
 
 const shop = useShopStore();

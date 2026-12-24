@@ -103,8 +103,6 @@ const subtitle = computed(() => {
   }
 });
 
-const isFinalUnpaid = computed(() => phase.value === 'canceled' || phase.value === 'failed');
-
 async function refreshPaymentStatus(showToast = true) {
   if (orderId.value === null) return;
   try {

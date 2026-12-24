@@ -658,7 +658,7 @@ export const useShopStore = defineStore('shop', () => {
     paymentState.value = 'starting';
 
     try {
-      const payment = await startPayment(order.orderId);
+      const payment = await startPayment(order.order_id);
       applyStartedPayment(payment);
     } catch (error) {
       if (error instanceof ApiError) {
@@ -677,13 +677,13 @@ export const useShopStore = defineStore('shop', () => {
           return;
         }
         if (error.status === 409 && /قبلاً پرداخت/.test(error.message)) {
-          await markOrderAsPaid(order.orderId);
+          await markOrderAsPaid(order.order_id);
           return;
         }
         paymentState.value = 'failed';
         paymentError.value = error.message;
-        patchSavedOrder(order.orderId, { paymentStatus: error.data.status ?? 'failed' });
-        if (error.status >= 500) void refreshOrderStatus(order.orderId);
+        patchSavedOrder(order.order_id, { paymentStatus: error.data.status ?? 'failed' });
+        if (error.status >= 500) void refreshOrderStatus(order.order_id);
         return;
       }
       paymentState.value = 'failed';
@@ -693,11 +693,11 @@ export const useShopStore = defineStore('shop', () => {
 
   async function resumePendingAttempt(order: OrderResponse, attempt: number): Promise<boolean> {
     try {
-      const status = await fetchOrderPayment(order.orderId);
+      const status = await fetchOrderPayment(order.order_id);
       if (status.order_status === 'paid' || status.payment?.status === 'paid') {
         paymentDetails.value = status.payment ?? null;
         paymentState.value = 'paid';
-        patchSavedOrder(order.orderId, {
+        patchSavedOrder(order.order_id, {
           status: 'paid',
           paymentStatus: 'paid',
           refId: status.payment?.ref_id,
@@ -715,7 +715,7 @@ export const useShopStore = defineStore('shop', () => {
           `${status.payment.environment === 'live' ? 'https://payment.zarinpal.com' : 'https://sandbox.zarinpal.com'}/pg/StartPay/${status.payment.authority}`;
         applyStartedPayment({
           payment_id: status.payment.id,
-          order_id: order.orderId,
+          order_id: order.order_id,
           status: 'pending',
           amount_rial: status.payment.amount_rial,
           environment: status.payment.environment,
