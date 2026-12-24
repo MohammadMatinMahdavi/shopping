@@ -1,0 +1,23 @@
+# dependencies / build
+node_modules/
+dist/
+
+# python
+.venv/
+.venv312/
+__pycache__/
+*.pyc
+
+# local runtime data & secrets
+backend/instance/
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example
+
+# logs & editor/tool files
+*.log
+opencode.json
+.DS_Store
