@@ -230,10 +230,13 @@ export function adminLogout(): void {
 
 async function fetchHtml(path: string, init?: RequestInit): Promise<{ html: string; res: Response; doc: Document }> {
   let res: Response;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 20000);
   try {
     res = await fetch(path, {
       ...init,
       credentials: 'include',
+      signal: controller.signal,
       headers: {
         ...(authToken ? { Authorization: `Basic ${authToken}` } : {}),
         ...(init?.headers ?? {}),
@@ -241,6 +244,8 @@ async function fetchHtml(path: string, init?: RequestInit): Promise<{ html: stri
     });
   } catch {
     throw new AdminError('ارتباط با سرور برقرار نشد. مطمئن شو بک‌اند در حال اجراست.', 0, 'network');
+  } finally {
+    window.clearTimeout(timer);
   }
 
   let html = '';

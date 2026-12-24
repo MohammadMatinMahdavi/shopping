@@ -449,6 +449,255 @@
   animation: confetti-fall 1.3s ease-out both;
 }
 
+/* --------------------------- homepage FX layer --------------------------- */
+@keyframes fx-blob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(36px, -28px, 0) scale(1.09);
+  }
+  66% {
+    transform: translate3d(-28px, 22px, 0) scale(0.94);
+  }
+}
+@keyframes fx-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(16px, -26px, 0) rotate(9deg);
+  }
+  66% {
+    transform: translate3d(-18px, -10px, 0) rotate(-8deg);
+  }
+}
+@keyframes fx-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.65) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) rotate(38deg);
+  }
+}
+@keyframes fx-shine-sweep {
+  0% {
+    transform: translateX(-160%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(280%) skewX(-18deg);
+  }
+}
+@keyframes fx-aurora {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+@keyframes fx-gradient-pan {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+@keyframes fx-ring-pulse {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+@keyframes fx-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes fx-wiggle-soft {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+.fx-blob {
+  animation: fx-blob 19s ease-in-out infinite;
+  will-change: transform;
+}
+.fx-drift {
+  animation: fx-drift 17s ease-in-out infinite;
+  will-change: transform;
+}
+.fx-twinkle {
+  animation: fx-twinkle 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.fx-aurora {
+  background-size: 240% 240%;
+  animation: fx-aurora 16s ease infinite;
+}
+.fx-breathe {
+  animation: fx-breathe 5.5s ease-in-out infinite;
+}
+.fx-spin-slow {
+  animation: spin-slow 18s linear infinite;
+}
+
+/* shine sweep on hover (buttons / cards) */
+.fx-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.fx-shine::after,
+.fx-sheen::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.32), transparent);
+  transform: translateX(-160%) skewX(-18deg);
+  pointer-events: none;
+  z-index: 1;
+}
+.fx-shine::after {
+  opacity: 0;
+}
+.fx-shine:hover::after {
+  opacity: 1;
+  animation: fx-shine-sweep 0.95s ease;
+}
+.fx-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.fx-sheen::after {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.fx-sheen:hover::after {
+  opacity: 1;
+  animation: fx-shine-sweep 1.1s ease;
+}
+
+/* animated gradient headline */
+.fx-text-gradient {
+  background-image: linear-gradient(100deg, #f25b2a 0%, #f5b01a 28%, #e23d5a 55%, #f25b2a 82%, #f5b01a 100%);
+  background-size: 260% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  animation: fx-gradient-pan 6.5s ease infinite;
+}
+
+/* animated gradient border that lights up on hover */
+.fx-glow-card {
+  position: relative;
+}
+.fx-glow-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from 180deg,
+    rgb(242 91 42 / 0.85),
+    rgb(245 176 26 / 0.7),
+    rgb(226 61 90 / 0.8),
+    rgb(47 143 91 / 0.65),
+    rgb(242 91 42 / 0.85)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 3;
+}
+.fx-glow-card:hover::before {
+  opacity: 1;
+}
+
+/* animated gradient border always on (offer card) */
+.fx-border-glow {
+  position: relative;
+}
+.fx-border-glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(
+    120deg,
+    rgb(242 91 42 / 0.95),
+    rgb(245 176 26 / 0.8),
+    rgb(226 61 90 / 0.85),
+    rgb(242 91 42 / 0.95)
+  );
+  background-size: 300% 300%;
+  animation: fx-aurora 8s linear infinite;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.8;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* subtle film grain for dark / hero panels */
+.fx-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.22;
+}
+
+/* expanding ping ring behind live dots */
+.fx-ping {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: currentColor;
+  animation: fx-ring-pulse 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

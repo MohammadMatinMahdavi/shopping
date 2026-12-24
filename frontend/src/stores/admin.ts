@@ -28,6 +28,15 @@ import { localDayKey, parseBackendDate, paymentStatusLabel, toPersianDigits } fr
 
 const DAY_LABELS = ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'];
 
+export type AdminToastVariant = 'success' | 'error' | 'info' | 'warning';
+
+export interface AdminToast {
+  id: number;
+  title: string;
+  description?: string;
+  variant: AdminToastVariant;
+}
+
 function isAuthError(error: unknown): boolean {
   return error instanceof AdminError && (error.kind === 'auth' || error.status === 401);
 }
@@ -64,11 +73,46 @@ export const useAdminStore = defineStore('admin', () => {
 
   const lastSync = ref<Date | null>(null);
 
+  /* --------------------------------- toasts --------------------------------- */
+  const toasts = ref<AdminToast[]>([]);
+  let toastSeq = 0;
+  const toastTimers = new Map<number, number>();
+
+  function dismissToast(id: number) {
+    toasts.value = toasts.value.filter((toast) => toast.id !== id);
+    const timer = toastTimers.get(id);
+    if (timer) {
+      window.clearTimeout(timer);
+      toastTimers.delete(id);
+    }
+  }
+
+  function notify(input: {
+    title: string;
+    description?: string;
+    variant?: AdminToastVariant;
+    duration?: number;
+  }) {
+    const id = ++toastSeq;
+    const toast: AdminToast = {
+      id,
+      title: input.title,
+      description: input.description,
+      variant: input.variant ?? 'success',
+    };
+    toasts.value = [...toasts.value.slice(-3), toast];
+    const timer = window.setTimeout(() => dismissToast(id), input.duration ?? 4200);
+    toastTimers.set(id, timer);
+  }
+
   function markSynced() {
     lastSync.value = new Date();
   }
 
   function resetData() {
+    toasts.value = [];
+    toastTimers.forEach((timer) => window.clearTimeout(timer));
+    toastTimers.clear();
     products.value = [];
     orders.value = [];
     payments.value = [];
@@ -463,6 +507,7 @@ export const useAdminStore = defineStore('admin', () => {
     settingsError,
     settingsLoaded,
     lastSync,
+    toasts,
     // getters
     paidOrders,
     pendingOrders,
@@ -477,6 +522,8 @@ export const useAdminStore = defineStore('admin', () => {
     shippingBreakdown,
     categoryBreakdown,
     // actions
+    notify,
+    dismissToast,
     login,
     logout,
     loadProducts,

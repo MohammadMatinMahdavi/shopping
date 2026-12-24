@@ -75,14 +75,24 @@ watch(
 
 <template>
   <section id="products" class="relative scroll-mt-24 py-12 sm:py-16">
-    <div class="pointer-events-none absolute inset-x-0 top-0 -z-0 h-72 bg-gradient-to-b from-cream-200/60 to-transparent" aria-hidden="true"></div>
+    <div
+      class="pointer-events-none absolute inset-x-0 top-0 -z-0 h-80 overflow-hidden"
+      aria-hidden="true"
+    >
+      <div class="absolute inset-0 bg-gradient-to-b from-cream-200/70 via-cream-100/40 to-transparent"></div>
+      <div class="fx-blob absolute -left-24 top-10 h-72 w-72 rounded-full bg-saffron-200/45 blur-[90px]"></div>
+      <div class="fx-blob absolute -right-20 top-24 h-80 w-80 rounded-full bg-brand-100/60 blur-[100px]" style="animation-delay: -8s"></div>
+    </div>
 
     <div class="container-page relative">
       <!-- section header -->
       <div v-reveal class="mb-8 flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <span class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3.5 py-1.5 text-xs font-bold text-brand-600">
-            <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span>
+            <span class="relative flex h-1.5 w-1.5">
+              <span class="fx-ping text-brand-500"></span>
+              <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-500"></span>
+            </span>
             فروشگاه اسنک‌شاپ
           </span>
           <h2 class="mt-3 text-2xl font-extrabold text-ink-900 sm:text-[32px]">محصولات اسنک‌شاپ</h2>

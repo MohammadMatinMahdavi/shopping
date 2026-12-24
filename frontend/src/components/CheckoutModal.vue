@@ -4,7 +4,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Check,
-  Info,
+  CreditCard,
   LoaderCircle,
   LockKeyhole,
   LogIn,
@@ -628,10 +628,18 @@ async function onSubmit() {
                 </template>
               </button>
 
-              <p class="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-ink-500">
-                <Info :size="13" class="shrink-0 text-brand-500" />
-                با ثبت سفارش، مبلغ از طریق درگاه امن زرین‌پال دریافت می‌شود.
-              </p>
+              <div class="mt-4 flex items-center gap-3 rounded-2xl border border-saffron-300/70 bg-gradient-to-l from-saffron-100/80 via-cream-50 to-brand-50 p-3.5">
+                <span class="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-brand-500 shadow-card">
+                  <CreditCard :size="20" />
+                  <span class="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-leaf-500 ring-2 ring-white"></span>
+                </span>
+                <p class="text-[11.5px] leading-6 text-ink-600">
+                  <b class="block text-[12.5px] font-extrabold text-ink-900">اتصال به درگاه پرداخت در این مرحله انجام می‌شود</b>
+                  بعد از ثبت سفارش، برای پرداخت مبلغ
+                  <b class="font-extrabold text-brand-600">{{ toman(shop.total) }}</b>
+                  به‌صورت امن به درگاه زرین‌پال منتقل می‌شوی.
+                </p>
+              </div>
             </div>
           </div>
         </div>

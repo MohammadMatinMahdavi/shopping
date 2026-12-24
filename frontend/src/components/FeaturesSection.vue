@@ -35,7 +35,10 @@ const features = [
       <div v-reveal class="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <span class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3.5 py-1.5 text-xs font-bold text-brand-600">
-            <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span>
+            <span class="relative flex h-1.5 w-1.5">
+              <span class="fx-ping text-brand-500"></span>
+              <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-500"></span>
+            </span>
             چرا اسنک‌شاپ؟
           </span>
           <h2 class="mt-3 text-2xl font-extrabold text-ink-900 sm:text-3xl">خرید تنقلات، راحت‌تر از همیشه</h2>
@@ -50,7 +53,7 @@ const features = [
           v-for="(feature, index) in features"
           :key="feature.title"
           v-reveal="index * 70"
-          class="group relative overflow-hidden rounded-[26px] border border-ink-900/[.04] bg-white p-5 shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lift sm:p-6"
+          class="fx-glow-card group relative overflow-hidden rounded-[26px] border border-ink-900/[.04] bg-white p-5 shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lift sm:p-6"
         >
           <span
             class="absolute -left-8 -top-8 h-24 w-24 rounded-full bg-cream-100 transition-transform duration-500 group-hover:scale-150"

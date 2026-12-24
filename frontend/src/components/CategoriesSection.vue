@@ -58,7 +58,10 @@ function pick(key: string) {
     <div class="container-page">
       <div v-reveal class="mb-8 text-center">
         <span class="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-brand-600 shadow-card">
-          <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span>
+          <span class="relative flex h-1.5 w-1.5">
+            <span class="fx-ping text-brand-500"></span>
+            <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-500"></span>
+          </span>
           دسته‌بندی‌ها
         </span>
         <h2 class="mt-3 text-2xl font-extrabold text-ink-900 sm:text-[32px]">دنبال چی می‌گردی؟</h2>
@@ -73,7 +76,7 @@ function pick(key: string) {
           :key="card.key"
           v-reveal="index * 60"
           type="button"
-          class="group relative flex min-h-[168px] flex-col items-start justify-between overflow-hidden rounded-[28px] p-5 text-start shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lift sm:min-h-[188px] sm:p-6"
+          class="fx-sheen fx-glow-card group relative flex min-h-[168px] flex-col items-start justify-between overflow-hidden rounded-[28px] p-5 text-start shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lift sm:min-h-[188px] sm:p-6"
           :class="card.dark ? 'text-cream-50' : 'text-ink-900'"
           :style="{ background: `linear-gradient(140deg, ${card.bgFrom}, ${card.bgTo})` }"
           @click="pick(card.key)"

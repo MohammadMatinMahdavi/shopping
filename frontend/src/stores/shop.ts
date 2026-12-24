@@ -899,27 +899,6 @@ export const useShopStore = defineStore('shop', () => {
     checkoutOpen.value = false;
   }
 
-  /**
-   * دکمهٔ «اتصال به درگاه پرداخت» در سبد خرید.
-   * فعلاً به هیچ درگاهی متصل نیست؛ پس از اتصال، مبلغ نهایی سبد (total) به درگاه ارسال می‌شود.
-   */
-  function connectToGateway() {
-    if (cart.value.length === 0) return;
-    if (quoteError.value) {
-      notify({ title: 'محاسبهٔ مبلغ ممکن نشد', description: quoteError.value, variant: 'warning' });
-      return;
-    }
-    const payableAmount = total.value;
-    // TODO: اتصال واقعی به درگاه پرداخت با مبلغ payableAmount
-    void payableAmount;
-    notify({
-      title: 'درگاه پرداخت هنوز متصل نشده است',
-      description: `مبلغ آماده برای پرداخت: ${toman(payableAmount)} — اتصال به درگاه به‌زودی فعال می‌شود.`,
-      variant: 'info',
-      duration: 5200,
-    });
-  }
-
   function toggleMobileMenu() {
     mobileMenuOpen.value = !mobileMenuOpen.value;
   }
@@ -1023,7 +1002,6 @@ export const useShopStore = defineStore('shop', () => {
     closeQuickView,
     openCheckout,
     closeCheckout,
-    connectToGateway,
     toggleMobileMenu,
     closeMobileMenu,
     setCategory,

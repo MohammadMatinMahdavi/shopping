@@ -25,12 +25,12 @@ const hasDiscount = computed(() => props.product.discount_percent > 0 && props.p
 <template>
   <article
     v-reveal="Math.min(index, 7) * 45"
-    class="group relative flex flex-col overflow-hidden rounded-[30px] border border-ink-900/[.05] bg-white p-3 shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-brand-200/70 hover:shadow-lift"
+    class="fx-glow-card fx-sheen group relative flex flex-col overflow-hidden rounded-[30px] border border-ink-900/[.05] bg-white p-3 shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-brand-200/70 hover:shadow-lift"
   >
     <!-- media -->
     <button
       type="button"
-      class="relative block aspect-[5/4.6] w-full overflow-hidden rounded-[24px] text-right"
+      class="fx-sheen relative block aspect-[5/4.6] w-full overflow-hidden rounded-[24px] text-right"
       :style="{ background: `linear-gradient(140deg, ${bg.from}, ${bg.to})` }"
       :aria-label="`مشاهدهٔ سریع ${product.name}`"
       @click="shop.openQuickView(product.id)"

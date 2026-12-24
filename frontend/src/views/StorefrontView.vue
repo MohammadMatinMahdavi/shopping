@@ -2,6 +2,8 @@
 import { onMounted, watch } from 'vue';
 import { useShopStore } from '../stores/shop';
 import AppHeader from '../components/AppHeader.vue';
+import AmbientFX from '../components/AmbientFX.vue';
+import ScrollProgress from '../components/ScrollProgress.vue';
 import HeroSection from '../components/HeroSection.vue';
 import MarqueeStrip from '../components/MarqueeStrip.vue';
 import FeaturesSection from '../components/FeaturesSection.vue';
@@ -34,16 +36,20 @@ watch(
 
 <template>
   <div class="relative min-h-screen overflow-x-clip">
-    <AppHeader />
-    <main>
-      <HeroSection />
-      <MarqueeStrip />
-      <FeaturesSection />
-      <CategoriesSection />
-      <OfferStrip />
-      <ProductsSection />
-    </main>
-    <AppFooter />
+    <ScrollProgress />
+    <AmbientFX />
+    <div class="relative z-10">
+      <AppHeader />
+      <main>
+        <HeroSection />
+        <MarqueeStrip />
+        <FeaturesSection />
+        <CategoriesSection />
+        <OfferStrip />
+        <ProductsSection />
+      </main>
+      <AppFooter />
+    </div>
     <MobileCartBar />
     <CartDrawer />
     <QuickViewModal />

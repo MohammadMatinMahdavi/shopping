@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   BadgePercent,
   Cookie,
-  CreditCard,
   Minus,
   Plus,
   RotateCcw,
@@ -228,43 +227,17 @@ function browse() {
               </div>
             </dl>
 
-            <!-- gateway button: not wired to a real gateway yet -->
-            <div class="space-y-2 rounded-[22px] border border-brand-200/70 bg-gradient-to-bl from-brand-50 via-white to-saffron-100/50 p-3">
-              <button
-                type="button"
-                :disabled="!canCheckout"
-                class="group relative flex w-full items-center justify-between gap-2 overflow-hidden rounded-2xl bg-gradient-to-l from-brand-600 via-brand-500 to-brand-400 px-4 py-3.5 text-white shadow-glow transition hover:brightness-[1.04] active:scale-[.98] disabled:from-ink-300 disabled:via-ink-300 disabled:to-ink-300 disabled:shadow-none"
-                @click="shop.connectToGateway()"
-              >
-                <span class="flex items-center gap-2.5">
-                  <span class="grid h-9 w-9 place-items-center rounded-xl bg-white/20 backdrop-blur">
-                    <CreditCard :size="18" />
-                  </span>
-                  <span class="text-start leading-tight">
-                    <span class="block text-[14px] font-extrabold">
-                      {{ shop.quoteLoading ? 'در حال محاسبهٔ مبلغ…' : 'اتصال به درگاه پرداخت' }}
-                    </span>
-                    <span class="mt-0.5 block text-[11px] font-medium text-white/85">
-                      پرداخت آنلاین امن به مبلغ {{ toman(shop.total) }}
-                    </span>
-                  </span>
-                </span>
-                <ArrowLeft :size="18" class="shrink-0 transition-transform group-hover:-translate-x-1" />
-              </button>
-              <p class="flex items-center gap-1.5 px-1 text-[10.5px] leading-5 text-ink-500">
-                <ShieldCheck :size="13" class="shrink-0 text-leaf-500" />
-                اتصال به درگاه هنوز فعال نشده؛ این دکمه با مبلغ سبد آمادهٔ اتصال است.
-              </p>
-            </div>
-
             <button
               type="button"
               :disabled="!canCheckout"
-              class="flex w-full items-center justify-center gap-2 rounded-2xl border border-ink-900/10 bg-white py-3 text-[13.5px] font-bold text-ink-800 transition hover:border-ink-900/20 hover:bg-cream-50 active:scale-[.98] disabled:opacity-50"
+              class="fx-shine group flex w-full items-center justify-center gap-2 rounded-2xl bg-ink-900 py-4 text-[15px] font-bold text-cream-50 transition hover:bg-ink-800 active:scale-[.98] disabled:bg-ink-300 disabled:text-white/80"
               @click="shop.openCheckout()"
             >
-              ادامه و ثبت اطلاعات گیرنده
-              <ArrowLeft :size="16" />
+              <template v-if="shop.quoteLoading">در حال محاسبهٔ مبلغ…</template>
+              <template v-else>
+                ادامه و ثبت اطلاعات
+                <ArrowLeft :size="18" class="transition-transform group-hover:-translate-x-1" />
+              </template>
             </button>
 
             <div class="flex items-center justify-center gap-4 text-[11px] text-ink-500">

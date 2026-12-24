@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { isAdminAuthed } from './lib/adminApi';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -88,6 +89,20 @@ const router = createRouter({
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
+});
+
+router.beforeEach((to) => {
+  const isPanelRoute = to.path === '/panel' || to.path.startsWith('/panel/');
+  if (!isPanelRoute) return true;
+  const authed = isAdminAuthed();
+  if (to.name === 'admin-login') {
+    return authed ? { name: 'admin-dashboard' } : true;
+  }
+  if (!authed) {
+    const redirect = to.fullPath && to.fullPath !== '/panel' ? to.fullPath : undefined;
+    return { name: 'admin-login', query: redirect ? { redirect } : undefined };
+  }
+  return true;
 });
 
 router.afterEach((to) => {

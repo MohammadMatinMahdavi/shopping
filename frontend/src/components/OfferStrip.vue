@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { ArrowLeft, Flame, Plus, Tag, Timer, Truck } from 'lucide-vue-next';
+import { ArrowLeft, Flame, Plus, Sparkles, Tag, Timer, Truck } from 'lucide-vue-next';
 import ProductVisual from './ProductVisual.vue';
 import { useShopStore } from '../stores/shop';
 import { getImageSlug } from '../data/catalog';
@@ -63,18 +63,26 @@ function qtyInCart(productId: number) {
     <div class="container-page">
       <div
         v-reveal
-        class="relative overflow-hidden rounded-[36px] bg-ink-900 px-5 py-8 text-cream-50 shadow-lift sm:px-8 sm:py-10 lg:px-10"
+        class="fx-border-glow relative overflow-hidden rounded-[36px] bg-ink-900 px-5 py-8 text-cream-50 shadow-lift sm:px-8 sm:py-10 lg:px-10"
       >
         <!-- ambient decorations -->
         <div class="pointer-events-none absolute inset-0 bg-dots-light opacity-25" aria-hidden="true"></div>
-        <div class="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand-500/30 blur-[90px]" aria-hidden="true"></div>
-        <div class="pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-saffron-400/15 blur-[90px]" aria-hidden="true"></div>
+        <div class="fx-noise pointer-events-none absolute inset-0" aria-hidden="true"></div>
+        <div class="fx-blob pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand-500/35 blur-[90px]" aria-hidden="true"></div>
+        <div class="fx-blob pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-saffron-400/20 blur-[90px]" style="animation-delay: -7s" aria-hidden="true"></div>
+        <Sparkles class="fx-twinkle pointer-events-none absolute left-10 top-8 h-5 w-5 text-saffron-300/80" aria-hidden="true" />
+        <Sparkles class="fx-twinkle pointer-events-none absolute bottom-10 right-14 hidden h-4 w-4 text-brand-300/80 sm:block" style="animation-delay: -1.6s" aria-hidden="true" />
+        <span class="fx-twinkle pointer-events-none absolute right-1/3 top-12 hidden h-2 w-2 rotate-45 rounded-[2px] bg-saffron-300/80 sm:block" style="animation-delay: -0.8s" aria-hidden="true"></span>
 
         <div class="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <span class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[11px] font-bold text-saffron-300 backdrop-blur">
               <Flame :size="13" />
               پیشنهادهای داغ امروز
+              <span class="relative flex h-1.5 w-1.5">
+                <span class="fx-ping text-saffron-300"></span>
+                <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-saffron-300"></span>
+              </span>
             </span>
             <h2 class="mt-3 font-display text-[30px] leading-[1.4] text-cream-50 sm:text-[38px]">
               تخفیف‌های <span class="text-brand-400">خوشمزه</span>، فقط تا پایان امشب!
@@ -112,11 +120,11 @@ function qtyInCart(productId: number) {
           <article
             v-for="product in deals"
             :key="product.id"
-            class="group relative flex w-[270px] shrink-0 snap-start flex-col overflow-hidden rounded-[28px] bg-cream-50 p-3 text-ink-900 shadow-[0_24px_50px_-24px_rgba(0,0,0,.6)] transition-transform duration-300 hover:-translate-y-1.5 sm:w-auto"
+            class="fx-glow-card group relative flex w-[270px] shrink-0 snap-start flex-col overflow-hidden rounded-[28px] bg-cream-50 p-3 text-ink-900 shadow-[0_24px_50px_-24px_rgba(0,0,0,.6)] transition-transform duration-300 hover:-translate-y-1.5 sm:w-auto"
           >
             <button
               type="button"
-              class="relative block aspect-[5/3.4] w-full overflow-hidden rounded-[22px] text-right"
+              class="fx-sheen relative block aspect-[5/3.4] w-full overflow-hidden rounded-[22px] text-right"
               :style="{
                 background: `linear-gradient(140deg, ${backgroundFor(product.image_url).from}, ${backgroundFor(product.image_url).to})`,
               }"
@@ -211,7 +219,7 @@ function qtyInCart(productId: number) {
           </div>
           <button
             type="button"
-            class="group inline-flex items-center gap-2 rounded-full bg-white/[.08] px-5 py-2.5 text-xs font-bold text-cream-50 backdrop-blur transition hover:bg-white/15 active:scale-95"
+            class="fx-shine group inline-flex items-center gap-2 rounded-full bg-white/[.08] px-5 py-2.5 text-xs font-bold text-cream-50 backdrop-blur transition hover:bg-white/15 active:scale-95"
             @click="scrollToId('products')"
           >
             دیدن همهٔ محصولات
