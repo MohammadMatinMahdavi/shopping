@@ -40,6 +40,7 @@ os.environ.pop("ZARINPAL_TIMEOUT_SECONDS", None)
 import app as app_module  # noqa: E402
 import zarinpal  # noqa: E402
 from app import (  # noqa: E402
+    MediaAsset,
     Order,
     OrderItem,
     Payment,
@@ -49,7 +50,6 @@ from app import (  # noqa: E402
     app,
     db,
     effective_unit_price,
-    product_upload_dir,
 )
 
 
@@ -828,9 +828,14 @@ class PaymentFlowTests(unittest.TestCase):
 
         response = self.client_a.get(f"/api/v1/orders/{self.order_a}/payment")
         self.assertEqual(response.status_code, 200)
+        pending_data = response.get_json()
+        self.assertEqual(pending_data["order_id"], self.order_a)
+        self.assertEqual(pending_data["order_status"], "pending")
+        self.assertEqual(pending_data["shipping_status"], "unfulfilled")
+        self.assertIsNone(pending_data["payment"])
+        self.assertEqual(pending_data["packaging_fee"], pending_data["shipping_fee"])
         self.assertEqual(
-            response.get_json(),
-            {"order_id": self.order_a, "order_status": "pending", "payment": None},
+            pending_data["status"], "pending"
         )
 
     def test_concurrent_start_creates_only_one_active_payment(self):
@@ -959,7 +964,15 @@ class ShopAdminTestBase(unittest.TestCase):
 
     def setUp(self):
         with app.app_context():
-            for model in (Payment, OrderItem, Order, Product, User, StoreSetting):
+            for model in (
+                Payment,
+                OrderItem,
+                Order,
+                Product,
+                User,
+                StoreSetting,
+                MediaAsset,
+            ):
                 model.query.delete()
             db.session.add(
                 StoreSetting(
@@ -1122,18 +1135,26 @@ class ProductAdminTests(ShopAdminTestBase):
             self.assertEqual(product.low_stock_threshold, 2)
             self.assertTrue(product.is_active)
             self.assertRegex(
-                product.image_url, r"^/uploads/products/[0-9a-f]{32}\.png$"
+                product.image_url, r"^/media/uploads/[0-9a-f]{32}\.png$"
             )
             stored_name = product.image_url.rsplit("/", 1)[1]
-            stored_path = os.path.join(product_upload_dir(), stored_name)
-            self.assertTrue(os.path.isfile(stored_path))
-            with open(stored_path, "rb") as handle:
-                self.assertEqual(handle.read(), png)
+            asset = db.session.scalar(
+                db.select(MediaAsset).where(MediaAsset.key == f"uploads/{stored_name}")
+            )
+            self.assertIsNotNone(asset)
+            self.assertEqual(asset.data, png)
+            self.assertEqual(asset.mime_type, "image/png")
+            self.assertFalse(os.path.exists(TEST_UPLOAD_DIR))
 
         image_response = app.test_client().get(product.image_url)
         self.assertEqual(image_response.status_code, 200)
         self.assertEqual(image_response.mimetype, "image/png")
         self.assertEqual(image_response.data, png)
+        self.assertIn("immutable", image_response.headers.get("Cache-Control", ""))
+        # The DB asset is also reachable through the /api/v1 alias.
+        alias = app.test_client().get(f"/api/v1{product.image_url}")
+        self.assertEqual(alias.status_code, 200)
+        self.assertEqual(alias.data, png)
 
         listed = app.test_client().get("/api/v1/products").get_json()["products"]
         self.assertEqual(listed[0]["price"], 80000)
@@ -1154,8 +1175,8 @@ class ProductAdminTests(ShopAdminTestBase):
             products = Product.query.order_by(Product.id).all()
             self.assertEqual(len(products), 2)
             self.assertNotEqual(products[0].image_url, products[1].image_url)
-            self.assertTrue(all("/uploads/products/" in p.image_url for p in products))
-        self.assertEqual(len(os.listdir(product_upload_dir())), 2)
+            self.assertTrue(all("/media/uploads/" in p.image_url for p in products))
+            self.assertEqual(MediaAsset.query.count(), 2)
 
     def test_admin_edits_stock_and_low_stock_threshold(self):
         _, _, response = self.create_product_via_admin(
@@ -1192,9 +1213,16 @@ class ProductAdminTests(ShopAdminTestBase):
             product = Product.query.one()
             product_id = product.id
             old_url = product.image_url
-        old_name = old_url.rsplit("/", 1)[1]
-        old_path = os.path.join(product_upload_dir(), old_name)
-        self.assertTrue(os.path.isfile(old_path))
+        old_key = "uploads/" + old_url.rsplit("/", 1)[1]
+
+        def uploaded_assets():
+            with app.app_context():
+                return [
+                    (asset.key, asset.data)
+                    for asset in MediaAsset.query.order_by(MediaAsset.id).all()
+                ]
+
+        self.assertEqual(uploaded_assets(), [(old_key, png)])
 
         invalid_cases = (
             (b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", "x.svg"),
@@ -1213,9 +1241,7 @@ class ProductAdminTests(ShopAdminTestBase):
                 product = db.session.get(Product, product_id)
                 self.assertEqual(product.name, "با عکس")
                 self.assertEqual(product.image_url, old_url)
-            self.assertEqual(os.listdir(product_upload_dir()), [old_name])
-            with open(old_path, "rb") as handle:
-                self.assertEqual(handle.read(), png)
+            self.assertEqual(uploaded_assets(), [(old_key, png)])
 
         # Oversized upload is rejected server-side before writing.
         with mock.patch.dict(os.environ, {"SHOP_UPLOAD_MAX_BYTES": "50"}):
@@ -1227,9 +1253,9 @@ class ProductAdminTests(ShopAdminTestBase):
         self.assertEqual(oversized.status_code, 200)
         with app.app_context():
             self.assertEqual(db.session.get(Product, product_id).image_url, old_url)
-        self.assertEqual(os.listdir(product_upload_dir()), [old_name])
+            self.assertEqual(uploaded_assets(), [(old_key, png)])
 
-        # Disk failure during saving must not change the old DB link or old file.
+        # A storage failure while saving must not change the old DB link or old asset.
         with mock.patch(
             "app.save_product_image", side_effect=OSError("disk full")
         ):
@@ -1244,10 +1270,9 @@ class ProductAdminTests(ShopAdminTestBase):
             product = db.session.get(Product, product_id)
             self.assertEqual(product.name, "با عکس")
             self.assertEqual(product.image_url, old_url)
-        self.assertTrue(os.path.isfile(old_path))
-        self.assertEqual(os.listdir(product_upload_dir()), [old_name])
+            self.assertEqual(uploaded_assets(), [(old_key, png)])
 
-        # A database failure after writing the new file also cleans it up and keeps old data/file.
+        # A database failure while saving the product rolls back the pending media asset too.
         with mock.patch.object(db.session, "commit", side_effect=RuntimeError("db down")):
             _, _, failed_commit = self.edit_product_via_admin(
                 product_id,
@@ -1260,8 +1285,7 @@ class ProductAdminTests(ShopAdminTestBase):
             product = db.session.get(Product, product_id)
             self.assertEqual(product.name, "با عکس")
             self.assertEqual(product.image_url, old_url)
-        self.assertTrue(os.path.isfile(old_path))
-        self.assertEqual(os.listdir(product_upload_dir()), [old_name])
+            self.assertEqual(uploaded_assets(), [(old_key, png)])
 
     def test_discount_validation_and_common_calculation(self):
         self.assertEqual(effective_unit_price(80000, 15), 68000)
@@ -1441,6 +1465,8 @@ class StoreSettingsAndOrderTests(ShopAdminTestBase):
                 "shipping_fee": "45000",
                 "min_order_amount": "60000",
                 "support_phone": "021-12345678",
+                "packaging_fee": 45000,
+                "free_shipping": True,
             },
         )
         self.assertEqual(response.status_code, 302)
@@ -1451,6 +1477,10 @@ class StoreSettingsAndOrderTests(ShopAdminTestBase):
                 "shipping_fee": 45000,
                 "min_order_amount": 60000,
                 "support_phone": "021-12345678",
+                "packaging_fee": 45000,
+                "free_shipping": True,
+                "announcement_text": "",
+                "announcement_enabled": False,
             },
         )
 
@@ -1531,6 +1561,86 @@ class StoreSettingsAndOrderTests(ShopAdminTestBase):
         self.assertEqual(new_quote.status_code, 200)
         self.assertEqual(new_quote.get_json()["shipping_fee"], 10000)
         self.assertEqual(new_quote.get_json()["total"], 40000)
+
+    def test_storefront_announcement_admin_lifecycle(self):
+        client, token, _ = self.admin_form("/admin/store_settings/edit/?id=1")
+        response = client.post(
+            "/admin/store_settings/edit/?id=1",
+            headers=self.AUTH,
+            data={
+                "csrf_token": token,
+                "shipping_fee": "30000",
+                "min_order_amount": "0",
+                "support_phone": "09124521230",
+                "announcement_text": "  ارسال رایگان   برای همهٔ سفارش‌ها  ",
+                "announcement_enabled": "y",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        settings = app.test_client().get("/api/v1/settings").get_json()
+        self.assertTrue(settings["announcement_enabled"])
+        self.assertEqual(settings["announcement_text"], "ارسال رایگان برای همهٔ سفارش‌ها")
+        with app.app_context():
+            current = db.session.get(StoreSetting, 1)
+            self.assertEqual(current.shipping_fee, 30000)
+            self.assertTrue(current.announcement_enabled)
+
+        # Disabled announcements stay stored but are hidden from the storefront API.
+        client, token, _ = self.admin_form("/admin/store_settings/edit/?id=1")
+        response = client.post(
+            "/admin/store_settings/edit/?id=1",
+            headers=self.AUTH,
+            data={
+                "csrf_token": token,
+                "shipping_fee": "30000",
+                "min_order_amount": "0",
+                "support_phone": "09124521230",
+                "announcement_text": "اطلاعیهٔ موقت",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        settings = app.test_client().get("/api/v1/settings").get_json()
+        self.assertFalse(settings["announcement_enabled"])
+        self.assertEqual(settings["announcement_text"], "")
+
+        # Clearing the text turns the announcement off completely.
+        client, token, _ = self.admin_form("/admin/store_settings/edit/?id=1")
+        response = client.post(
+            "/admin/store_settings/edit/?id=1",
+            headers=self.AUTH,
+            data={
+                "csrf_token": token,
+                "shipping_fee": "30000",
+                "min_order_amount": "0",
+                "support_phone": "09124521230",
+                "announcement_text": "",
+                "announcement_enabled": "y",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        with app.app_context():
+            current = db.session.get(StoreSetting, 1)
+            self.assertEqual(current.announcement_text, "")
+            self.assertFalse(current.announcement_enabled)
+
+        # Overlong announcement text is rejected by the admin form.
+        client, token, _ = self.admin_form("/admin/store_settings/edit/?id=1")
+        response = client.post(
+            "/admin/store_settings/edit/?id=1",
+            headers=self.AUTH,
+            data={
+                "csrf_token": token,
+                "shipping_fee": "30000",
+                "min_order_amount": "0",
+                "support_phone": "09124521230",
+                "announcement_text": "x" * 281,
+                "announcement_enabled": "y",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        with app.app_context():
+            current = db.session.get(StoreSetting, 1)
+            self.assertEqual(current.announcement_text, "")
 
     def test_zero_total_and_out_of_gateway_range_do_not_call_gateway(self):
         with app.app_context():

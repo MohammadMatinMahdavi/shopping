@@ -12,11 +12,11 @@ from flask import (
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from datetime import datetime, timedelta, timezone
+import hashlib
 import io
 import os
 import re
 import secrets
-import tempfile
 import uuid
 from hmac import compare_digest
 from markupsafe import Markup, escape
@@ -125,6 +125,8 @@ def get_store_settings():
             shipping_fee=SHIPPING_FEE,
             min_order_amount=0,
             support_phone="",
+            announcement_text="",
+            announcement_enabled=False,
         )
     return settings
 
@@ -191,29 +193,54 @@ def validate_uploaded_image(file_storage):
     return data, ALLOWED_IMAGE_FORMATS[image_format]
 
 
+PRODUCT_IMAGE_MIME_TYPES = {
+    "jpg": "image/jpeg",
+    "png": "image/png",
+    "webp": "image/webp",
+}
+MEDIA_CACHE_CONTROL = "public, max-age=31536000, immutable"
+MEDIA_PREFIX = "/media/"
+
+
+def put_media_asset(key, data, mime_type, *, filename=None, alt_text=None):
+    """Create or replace a DB-backed media asset (images are served from the database)."""
+    key = (key or "").strip().lstrip("/")
+    if not key or ".." in key.split("/"):
+        raise ValueError("invalid media key")
+    asset = db.session.scalar(db.select(MediaAsset).where(MediaAsset.key == key))
+    if asset is None:
+        asset = MediaAsset(key=key)
+        db.session.add(asset)
+    asset.filename = filename or key.rsplit("/", 1)[-1]
+    asset.mime_type = mime_type
+    asset.data = data
+    asset.size_bytes = len(data)
+    asset.sha256 = hashlib.sha256(data).hexdigest()
+    asset.alt_text = alt_text
+    return asset
+
+
 def save_product_image(data, extension):
-    directory = product_upload_dir()
-    os.makedirs(directory, exist_ok=True)
+    """Store an admin product upload in the database and return its generated file name."""
     filename = f"{uuid.uuid4().hex}.{extension}"
-    target = os.path.join(directory, filename)
-    fd, temp_path = tempfile.mkstemp(prefix=".product-upload-", dir=directory)
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temp_path, target)
-        try:
-            os.chmod(target, 0o644)
-        except OSError:
-            pass
-    except Exception:
-        try:
-            os.unlink(temp_path)
-        except OSError:
-            pass
-        raise
+    mime_type = PRODUCT_IMAGE_MIME_TYPES.get(extension, "application/octet-stream")
+    put_media_asset(f"uploads/{filename}", data, mime_type, filename=filename)
     return filename
+
+
+def media_asset_url(key):
+    return MEDIA_PREFIX + key.lstrip("/")
+
+
+def media_response(asset):
+    response = Response(asset.data, mimetype=asset.mime_type or "application/octet-stream")
+    response.headers["Cache-Control"] = MEDIA_CACHE_CONTROL
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    if asset.mime_type == "image/svg+xml":
+        response.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"
+    if asset.sha256:
+        response.set_etag(asset.sha256)
+    return response.make_conditional(request)
 
 
 def admin_authenticated():
@@ -235,7 +262,7 @@ def admin_unauthorized_response():
     return Response(
         "Admin login required",
         status=401,
-        headers={"WWW-Authenticate": 'Basic realm="Snack Shop"'},
+        headers={"WWW-Authenticate": 'Basic realm="Parviz Nia Distribution"'},
     )
 
 
@@ -383,6 +410,27 @@ class StoreSetting(db.Model):
         db.Integer, nullable=False, default=0, server_default="0"
     )
     support_phone = db.Column(db.String(30), nullable=True, default="")
+    announcement_text = db.Column(db.String(280), nullable=True, default="")
+    announcement_enabled = db.Column(
+        db.Boolean, nullable=False, default=False, server_default="0"
+    )
+
+
+class MediaAsset(db.Model):
+    """Every storefront image (brand art, product packs, admin uploads) lives in this table."""
+
+    __tablename__ = "media_assets"
+
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(200), nullable=False, unique=True, index=True)
+    filename = db.Column(db.String(200), nullable=True)
+    mime_type = db.Column(db.String(100), nullable=False)
+    data = db.Column(db.LargeBinary, nullable=False)
+    size_bytes = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    sha256 = db.Column(db.String(64), nullable=False, default="", server_default="")
+    alt_text = db.Column(db.String(300), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
 
 @app.get("/api/v1/health")
 def health():
@@ -532,15 +580,43 @@ def get_product(product_id):
 @app.get("/api/v1/settings")
 def get_public_settings():
     settings = get_store_settings()
+    fee = int(settings.shipping_fee or 0)
+    announcement_text = (settings.announcement_text or "").strip()
+    announcement_enabled = bool(settings.announcement_enabled) and bool(
+        announcement_text
+    )
     return {
-        "shipping_fee": settings.shipping_fee,
+        # `shipping_fee` is kept for backward compatibility; semantically this is the
+        # packaging fee and shipping itself is free site-wide.
+        "shipping_fee": fee,
+        "packaging_fee": fee,
+        "free_shipping": True,
         "min_order_amount": settings.min_order_amount,
         "support_phone": settings.support_phone or "",
+        "announcement_text": announcement_text if announcement_enabled else "",
+        "announcement_enabled": announcement_enabled,
     }
+
+
+@app.get("/media/<path:key>")
+@app.get("/api/v1/media/<path:key>")
+def serve_media(key):
+    asset = db.session.scalar(db.select(MediaAsset).where(MediaAsset.key == key))
+    if asset is None or not asset.data:
+        abort(404)
+    return media_response(asset)
 
 
 @app.get("/uploads/products/<path:filename>")
 def uploaded_product_image(filename):
+    # Legacy URLs are resolved from the database first; disk files are only a fallback.
+    asset = db.session.scalar(
+        db.select(MediaAsset).where(
+            MediaAsset.key.in_((f"uploads/{filename}", f"products/{filename}"))
+        )
+    )
+    if asset is not None and asset.data:
+        return media_response(asset)
     return send_from_directory(product_upload_dir(), filename, max_age=3600)
 
 @app.post("/api/v1/cart/quote")
@@ -640,9 +716,113 @@ def calculate_cart(data):
         "subtotal": subtotal,
         "discount_total": discount_total,
         "shipping_fee": shipping_fee,
+        "packaging_fee": shipping_fee,
+        "free_shipping": True,
         "min_order_amount": settings.min_order_amount,
         "total": subtotal + shipping_fee,
     }
+
+
+def _order_summary_dict(order):
+    return {
+        "id": order.id,
+        "status": order.status,
+        "shipping_status": order.shipping_status,
+        "tracking_code": order.tracking_code,
+        "shipped_at": serialize_timestamp(order.shipped_at),
+        "subtotal": order.subtotal,
+        "discount_total": order.discount_total,
+        "shipping_fee": order.shipping_fee,
+        "packaging_fee": order.shipping_fee,
+        "total": order.total,
+        "recipient_name": order.recipient_name,
+        "recipient_phone": order.recipient_phone,
+        "shipping_address": order.shipping_address,
+    }
+
+
+@app.get("/api/v1/orders")
+def list_my_orders():
+    """Return the signed-in customer's own orders with items and latest payment."""
+    user = current_user()
+    if user is None:
+        return {"error": "ابتدا وارد حساب کاربری خود شوید"}, 401
+
+    orders = db.session.scalars(
+        db.select(Order).where(Order.user_id == user.id).order_by(Order.id.desc())
+    ).all()
+    order_ids = [order.id for order in orders]
+    items_by_order = {}
+    payments_by_order = {}
+    if order_ids:
+        items = db.session.scalars(
+            db.select(OrderItem).where(OrderItem.order_id.in_(order_ids)).order_by(OrderItem.id)
+        ).all()
+        for item in items:
+            items_by_order.setdefault(item.order_id, []).append(item)
+        payments = db.session.scalars(
+            db.select(Payment).where(Payment.order_id.in_(order_ids)).order_by(Payment.id.desc())
+        ).all()
+        for payment in payments:
+            payments_by_order.setdefault(payment.order_id, payment)
+
+        product_ids = {item.product_id for item in items if item.product_id is not None}
+        products_by_id = {}
+        if product_ids:
+            for product in db.session.scalars(
+                db.select(Product).where(Product.id.in_(product_ids))
+            ).all():
+                products_by_id[product.id] = product
+    else:
+        products_by_id = {}
+
+    result = []
+    for order in orders:
+        latest_payment = payments_by_order.get(order.id)
+        payment_status = latest_payment.status if latest_payment is not None else None
+        # An order is only considered paid when both the order and its latest payment agree.
+        effective_status = order.status
+        if order.status == "paid" and latest_payment is not None and latest_payment.status != "paid":
+            effective_status = "pending"
+        data = _order_summary_dict(order)
+        data["status"] = effective_status
+        data["payment_status"] = payment_status
+        data["payment_id"] = latest_payment.id if latest_payment is not None else None
+        data["authority"] = latest_payment.authority if latest_payment is not None else None
+        data["ref_id"] = (
+            latest_payment.ref_id
+            if latest_payment is not None and latest_payment.ref_id is not None
+            else None
+        )
+        data["paid_at"] = (
+            serialize_timestamp(latest_payment.verified_at or latest_payment.updated_at)
+            if latest_payment is not None and latest_payment.status == "paid"
+            else None
+        )
+        data["created_at"] = serialize_timestamp(latest_payment.created_at) if latest_payment is not None else None
+        data["items"] = [
+            {
+                "product_id": item.product_id,
+                "name": item.product_name,
+                "quantity": item.quantity,
+                "unit_price": item.unit_price,
+                "line_total": item.line_total,
+                "image_url": (
+                    products_by_id[item.product_id].image_url
+                    if item.product_id in products_by_id
+                    else None
+                ),
+                "weight_grams": (
+                    products_by_id[item.product_id].weight_grams
+                    if item.product_id in products_by_id
+                    else None
+                ),
+            }
+            for item in items_by_order.get(order.id, [])
+        ]
+        result.append(data)
+
+    return {"orders": result}
 
 
 @app.post("/api/v1/orders")
@@ -756,6 +936,8 @@ def create_order():
         "subtotal": order.subtotal,
         "discount_total": order.discount_total,
         "shipping_fee": order.shipping_fee,
+        "packaging_fee": order.shipping_fee,
+        "free_shipping": True,
         "total": order.total,
     }, 201
 
@@ -946,7 +1128,7 @@ def start_payment():
         result = zarinpal.request_payment(
             config,
             amount_rial=amount_rial,
-            description=f"پرداخت سفارش شماره {order.id}",
+            description=f"پرداخت سفارش شماره {order.id} - پخش پرویز نیا",
             order_id=order.id,
         )
     except zarinpal.GatewayTemporaryError as exc:
@@ -1173,11 +1355,11 @@ def get_order_payment(order_id):
         .where(Payment.order_id == order.id)
         .order_by(Payment.id.desc())
     )
-    return {
-        "order_id": order.id,
-        "order_status": order.status,
-        "payment": payment_to_dict(payment) if payment is not None else None,
-    }
+    details = _order_summary_dict(order)
+    details["order_id"] = order.id
+    details["order_status"] = order.status
+    details["payment"] = payment_to_dict(payment) if payment is not None else None
+    return details
 
 
 
@@ -1242,7 +1424,7 @@ class ProductImageUploadField(FileField):
             data, extension = validate_uploaded_image(self.data)
         filename = save_product_image(data, extension)
         self.saved_filename = filename
-        setattr(obj, "image_url", url_for("uploaded_product_image", filename=filename))
+        setattr(obj, "image_url", media_asset_url(f"uploads/{filename}"))
 
 
 class ProductAdminForm(AdminCSRFForm):
@@ -1294,11 +1476,11 @@ class ProductAdminForm(AdminCSRFForm):
     )
     is_active = BooleanField("فعال", default=True)
     image_url = StringField(
-        "لینک تصویر (اختیاری / حفظ لینک قدیمی)",
+        "لینک تصویر (اختیاری؛ در صورت خالی بودن، تصویر پیش‌فرض نمایش داده می‌شود)",
         validators=[Optional(), Length(max=500)],
     )
     image_upload = ProductImageUploadField(
-        "آپلود تصویر (JPEG، PNG یا WebP؛ حداکثر حجم در تنظیمات سرور)"
+        "آپلود تصویر (اختیاری؛ JPEG، PNG یا WebP؛ حداکثر حجم در تنظیمات سرور)"
     )
 
     def validate_name(self, field):
@@ -1312,10 +1494,10 @@ class ProductAdminForm(AdminCSRFForm):
 
 class StoreSettingsForm(AdminCSRFForm):
     shipping_fee = IntegerField(
-        "هزینهٔ ثابت ارسال (تومان)",
+        "هزینهٔ ثابت بسته‌بندی (تومان) — ارسال رایگان است",
         validators=[
-            InputRequired(message="هزینهٔ ارسال الزامی است"),
-            NumberRange(min=0, max=MAX_PRICE_TOMAN, message="هزینهٔ ارسال باید عدد صحیح نامنفی باشد"),
+            InputRequired(message="هزینهٔ بسته‌بندی الزامی است"),
+            NumberRange(min=0, max=MAX_PRICE_TOMAN, message="هزینهٔ بسته‌بندی باید عدد صحیح نامنفی باشد"),
         ],
     )
     min_order_amount = IntegerField(
@@ -1328,6 +1510,14 @@ class StoreSettingsForm(AdminCSRFForm):
     support_phone = StringField(
         "شمارهٔ پشتیبانی", validators=[Optional(), Length(max=30)]
     )
+    announcement_text = TextAreaField(
+        "متن اطلاعیه (نمایش در بالای سربرگ فروشگاه)",
+        validators=[
+            Optional(),
+            Length(max=280, message="متن اطلاعیه حداکثر ۲۸۰ نویسه باشد"),
+        ],
+    )
+    announcement_enabled = BooleanField("نمایش اطلاعیه در فروشگاه", default=False)
 
 
 class LowStockFilter(BaseSQLAFilter):
@@ -1457,26 +1647,8 @@ class ProductAdmin(AdminAccess, ModelView):
     column_default_sort = ("id", True)
     can_delete = False
 
-    def _discard_failed_upload(self, form):
-        field = getattr(form, "image_upload", None)
-        filename = getattr(field, "saved_filename", None)
-        if filename:
-            try:
-                os.unlink(os.path.join(product_upload_dir(), filename))
-            except OSError:
-                pass
-
-    def create_model(self, form):
-        result = super().create_model(form)
-        if not result:
-            self._discard_failed_upload(form)
-        return result
-
-    def update_model(self, form, model):
-        result = super().update_model(form, model)
-        if not result:
-            self._discard_failed_upload(form)
-        return result
+    # Uploaded images are pending MediaAsset rows in the same transaction as the product;
+    # a failed create/update rolls the session back, so nothing extra needs to be cleaned up.
 
     def on_model_change(self, form, model, is_created):
         model.name = " ".join(model.name.split())
@@ -1515,12 +1687,12 @@ class OrderAdmin(AdminAccess, ModelView):
         "id": "شماره سفارش",
         "user_id": "شناسه کاربر",
         "status": "وضعیت پرداخت",
-        "shipping_status": "وضعیت ارسال",
+        "shipping_status": "وضعیت تأیید و ارسال",
         "tracking_code": "کد رهگیری",
         "shipped_at": "زمان ارسال",
         "subtotal": "جمع کالاها (تومان)",
         "discount_total": "تخفیف (تومان)",
-        "shipping_fee": "هزینه ارسال (تومان)",
+        "shipping_fee": "هزینه بسته‌بندی (تومان)",
         "total": "مبلغ نهایی (تومان)",
         "recipient_name": "نام گیرنده",
         "recipient_phone": "تلفن گیرنده",
@@ -1577,7 +1749,7 @@ class OrderAdmin(AdminAccess, ModelView):
         if order is None:
             abort(404)
         action = (request.form.get("action") or "").strip()
-        if action == "processing":
+        if action in ("processing", "confirm"):
             result = db.session.execute(
                 update(Order)
                 .where(
@@ -1589,9 +1761,9 @@ class OrderAdmin(AdminAccess, ModelView):
             )
             db.session.commit()
             if result.rowcount == 1:
-                flash("سفارش در حال آماده‌سازی شد", "success")
+                flash("سفارش تایید شد و در انتظار تحویل است", "success")
             else:
-                flash("انتقال وضعیت ارسال نامعتبر است", "error")
+                flash("انتقال وضعیت سفارش نامعتبر است", "error")
         elif action == "shipped":
             tracking_code = (request.form.get("tracking_code") or "").strip()
             if not tracking_code or len(tracking_code) > 100:
@@ -1615,9 +1787,9 @@ class OrderAdmin(AdminAccess, ModelView):
             if result.rowcount == 1:
                 flash("ارسال سفارش ثبت شد", "success")
             else:
-                flash("انتقال وضعیت ارسال نامعتبر است", "error")
+                flash("انتقال وضعیت سفارش نامعتبر است", "error")
         else:
-            flash("عملیات ارسال نامعتبر است", "error")
+            flash("عملیات سفارش نامعتبر است", "error")
         return redirect(url_for("order.details_view", id=order_id))
 
 
@@ -1695,11 +1867,19 @@ class OrderItemAdmin(AdminAccess, ModelView):
 
 class StoreSettingsAdmin(AdminAccess, ModelView):
     form = StoreSettingsForm
-    column_list = ("shipping_fee", "min_order_amount", "support_phone")
+    column_list = (
+        "shipping_fee",
+        "min_order_amount",
+        "support_phone",
+        "announcement_enabled",
+        "announcement_text",
+    )
     column_labels = {
-        "shipping_fee": "هزینهٔ ثابت ارسال (تومان)",
+        "shipping_fee": "هزینهٔ ثابت بسته‌بندی (تومان)",
         "min_order_amount": "حداقل مبلغ خرید کالاها (تومان)",
         "support_phone": "شمارهٔ پشتیبانی",
+        "announcement_enabled": "نمایش اطلاعیه",
+        "announcement_text": "متن اطلاعیه",
     }
     can_create = False
     can_delete = False
@@ -1714,6 +1894,10 @@ class StoreSettingsAdmin(AdminAccess, ModelView):
     def on_model_change(self, form, model, is_created):
         if model.support_phone is not None:
             model.support_phone = model.support_phone.strip()
+        text = re.sub(r"\s+", " ", model.announcement_text or "").strip()
+        model.announcement_text = text
+        if not text:
+            model.announcement_enabled = False
 
 
 class UserAdmin(AdminAccess, ModelView):
@@ -1723,7 +1907,7 @@ class UserAdmin(AdminAccess, ModelView):
     can_delete = False
 
 
-admin = Admin(app, name="Snack Shop", index_view=ShopAdminIndex())
+admin = Admin(app, name="پخش پرویز نیا", index_view=ShopAdminIndex())
 admin.add_view(ProductAdmin(Product, db, name="Products"))
 admin.add_view(OrderAdmin(Order, db, name="Orders"))
 admin.add_view(OrderItemAdmin(OrderItem, db, name="Order Items"))
