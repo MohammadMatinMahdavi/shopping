@@ -81,7 +81,7 @@ const phone = '09124521230';
                 alt="پخش پرویز نیا؛ بازرگانی و پخش تخصصی خوراکی و اسنک در ایران"
                 width="1024"
                 height="1536"
-                loading="lazy"
+                loading="eager"
                 decoding="async"
                 class="block h-auto w-full rounded-[24px] object-cover"
               />
