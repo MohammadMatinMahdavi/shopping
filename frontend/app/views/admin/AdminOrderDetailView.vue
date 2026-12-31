@@ -182,7 +182,7 @@ function refresh() {
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="min-w-0 space-y-5 overflow-x-clip">
     <!-- ============================== top bar ============================== -->
     <section class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -205,15 +205,15 @@ function refresh() {
           </h2>
         </div>
       </div>
-      <button type="button" class="adm-btn adm-btn-ghost" :disabled="loading" @click="refresh">
+      <button type="button" class="adm-btn adm-btn-ghost w-full sm:w-auto" :disabled="loading" @click="refresh">
         <RefreshCw :size="15" :class="loading ? 'animate-spin' : ''" />
         بارگذاری مجدد
       </button>
     </section>
 
     <!-- ============================== loading ============================== -->
-    <section v-if="loading" class="grid gap-5 lg:grid-cols-[1.55fr_1fr]">
-      <div class="space-y-5">
+    <section v-if="loading" class="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      <div class="min-w-0 space-y-5">
         <div class="adm-card space-y-4 p-6">
           <div class="adm-skeleton h-6 w-40"></div>
           <div class="adm-skeleton h-16 w-full rounded-2xl"></div>
@@ -221,7 +221,7 @@ function refresh() {
           <div class="adm-skeleton h-16 w-full rounded-2xl"></div>
         </div>
       </div>
-      <div class="adm-card space-y-4 p-6">
+      <div class="adm-card min-w-0 space-y-4 p-6">
         <div class="adm-skeleton h-8 w-32"></div>
         <div class="adm-skeleton h-5 w-full"></div>
         <div class="adm-skeleton h-5 w-2/3"></div>
@@ -310,11 +310,11 @@ function refresh() {
         <span class="flex-1">{{ actionError }}</span>
       </div>
 
-      <div class="grid items-start gap-5 lg:grid-cols-[1.55fr_1fr]">
+      <div class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <!-- ============================ main column ============================ -->
-        <div class="space-y-5">
+        <div class="min-w-0 space-y-5">
           <!-- items -->
-          <section class="adm-card overflow-hidden">
+          <section class="adm-card min-w-0 overflow-hidden">
             <header class="flex items-center gap-2.5 px-5 pb-4 pt-5 sm:px-6">
               <span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-brand-600">
                 <Box :size="17" />
@@ -325,7 +325,7 @@ function refresh() {
               </div>
             </header>
 
-            <div class="adm-table-wrap mx-4 mb-4 sm:mx-5">
+            <div class="adm-table-wrap mx-4 mb-4 hidden sm:mx-5 lg:block">
               <table class="adm-table">
                 <thead>
                   <tr>
@@ -373,6 +373,57 @@ function refresh() {
                 </tbody>
               </table>
             </div>
+
+            <!-- mobile / tablet item cards -->
+            <div class="space-y-3 px-4 pb-4 sm:px-5 lg:hidden">
+              <article
+                v-for="(item, index) in details.items"
+                :key="`m-${item.productId ?? 'x'}-${index}`"
+                class="min-w-0 rounded-2xl border border-ink-900/[.07] bg-cream-50/60 p-3.5"
+              >
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0 flex-1">
+                    <p class="break-words text-[13px] font-extrabold leading-6 text-ink-900">{{ item.productName }}</p>
+                    <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                      <span
+                        v-if="item.flavor"
+                        class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[10.5px] font-bold text-brand-700"
+                      >
+                        طعم: {{ item.flavor }}
+                      </span>
+                      <span v-if="item.productId" class="adm-code text-[10px] text-ink-400">#{{ item.productId }}</span>
+                    </div>
+                  </div>
+                  <span class="shrink-0 rounded-full bg-cream-200/80 px-2.5 py-1 text-[11px] font-extrabold tabular-nums text-ink-700">
+                    {{ faNumber(item.quantity) }} عدد
+                  </span>
+                </div>
+                <dl class="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+                  <div class="min-w-0 rounded-xl bg-white px-3 py-2">
+                    <dt class="text-ink-400">قیمت واحد</dt>
+                    <dd class="mt-0.5 break-words font-extrabold tabular-nums text-ink-800">
+                      {{ item.unitPrice !== null ? toman(item.unitPrice) : '—' }}
+                    </dd>
+                  </div>
+                  <div class="min-w-0 rounded-xl bg-white px-3 py-2">
+                    <dt class="text-ink-400">جمع ردیف</dt>
+                    <dd class="mt-0.5 break-words font-extrabold tabular-nums text-ink-900">
+                      {{ item.lineTotal !== null ? toman(item.lineTotal) : '—' }}
+                    </dd>
+                  </div>
+                  <div v-if="item.discountPercent > 0" class="min-w-0 rounded-xl bg-brand-50/60 px-3 py-2">
+                    <dt class="text-ink-400">قیمت پایه / تخفیف</dt>
+                    <dd class="mt-0.5 break-words font-bold tabular-nums text-ink-700">
+                      {{ item.baseUnitPrice !== null ? toman(item.baseUnitPrice) : '—' }}
+                      <span class="adm-badge adm-badge-brand ms-1">{{ faNumber(item.discountPercent) }}٪</span>
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+              <p v-if="details.items.length === 0" class="py-6 text-center text-[12px] font-semibold text-ink-400">
+                قلمی برای این سفارش ثبت نشده است.
+              </p>
+            </div>
           </section>
 
           <!-- payments -->
@@ -387,7 +438,7 @@ function refresh() {
               </div>
             </header>
 
-            <div class="adm-table-wrap mx-4 mb-4 sm:mx-5">
+            <div class="adm-table-wrap mx-4 mb-4 hidden sm:mx-5 lg:block">
               <table class="adm-table">
                 <thead>
                   <tr>
@@ -425,6 +476,54 @@ function refresh() {
                   </tr>
                 </tbody>
               </table>
+            </div>
+
+            <!-- mobile / tablet payment cards -->
+            <div class="space-y-3 px-4 pb-4 sm:px-5 lg:hidden">
+              <article
+                v-for="payment in details.payments"
+                :key="`m-pay-${payment.id}`"
+                class="min-w-0 rounded-2xl border border-ink-900/[.07] bg-cream-50/60 p-3.5"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="adm-code text-[12px] font-extrabold text-ink-900">#{{ payment.id }}</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge kind="payment" :value="payment.status" />
+                    <StatusBadge kind="env" :value="payment.environment" />
+                  </div>
+                </div>
+                <dl class="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+                  <div class="min-w-0 rounded-xl bg-white px-3 py-2">
+                    <dt class="text-ink-400">مبلغ</dt>
+                    <dd class="mt-0.5 break-words font-extrabold tabular-nums text-ink-900">
+                      {{ toman(Math.round(payment.amountRial / 10)) }}
+                    </dd>
+                  </div>
+                  <div class="min-w-0 rounded-xl bg-white px-3 py-2">
+                    <dt class="text-ink-400">Ref ID</dt>
+                    <dd class="mt-0.5 min-w-0 break-all">
+                      <span
+                        v-if="payment.refId"
+                        class="adm-code inline-block max-w-full truncate rounded-lg bg-leaf-50 px-2 py-1 font-bold text-leaf-700"
+                      >
+                        {{ payment.refId }}
+                      </span>
+                      <span v-else class="text-ink-300">—</span>
+                    </dd>
+                  </div>
+                  <div v-if="payment.authority" class="col-span-2 min-w-0 rounded-xl bg-white px-3 py-2">
+                    <dt class="text-ink-400">Authority</dt>
+                    <dd class="mt-1 min-w-0">
+                      <span class="adm-code inline-block max-w-full truncate rounded-lg bg-cream-100 px-2 py-1 text-[10.5px] text-ink-600">
+                        {{ payment.authority }}
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+              <p v-if="details.payments.length === 0" class="py-6 text-center text-[12px] font-semibold text-ink-400">
+                تراکنشی برای این سفارش ثبت نشده است.
+              </p>
             </div>
           </section>
 
@@ -507,9 +606,9 @@ function refresh() {
         </div>
 
         <!-- ============================ side column ============================ -->
-        <aside class="space-y-5">
+        <aside class="min-w-0 space-y-5">
           <!-- shipping actions -->
-          <section class="adm-card p-5 sm:p-6">
+          <section class="adm-card min-w-0 p-5 sm:p-6">
             <header class="flex items-center gap-2.5">
               <span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-brand-600">
                 <Truck :size="17" />
@@ -621,7 +720,7 @@ function refresh() {
           </section>
 
           <!-- recipient -->
-          <section class="adm-card p-5 sm:p-6">
+          <section class="adm-card min-w-0 p-5 sm:p-6">
             <header class="flex items-center gap-2.5">
               <span class="grid h-9 w-9 place-items-center rounded-xl bg-cream-100 text-ink-700">
                 <User :size="17" />
@@ -662,7 +761,7 @@ function refresh() {
           </section>
 
           <!-- financial summary -->
-          <section class="adm-card p-5 sm:p-6">
+          <section class="adm-card min-w-0 p-5 sm:p-6">
             <header class="flex items-center gap-2.5">
               <span class="grid h-9 w-9 place-items-center rounded-xl bg-leaf-100/70 text-leaf-700">
                 <ReceiptText :size="17" />

@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
   ChevronLeft,
-  Clock,
   LayoutDashboard,
   LayoutGrid,
   LogIn,
@@ -13,7 +12,6 @@ import {
   ShoppingBag,
   Sparkles,
   Sun,
-  Truck,
   UserRound,
   X,
 } from 'lucide-vue-next';
@@ -33,7 +31,6 @@ const isHome = computed(() => route.path === '/');
 // Section anchors are used on the home page; elsewhere the same items become real links.
 const navLinks = [
   { id: 'hero', label: 'خانه', to: '/' },
-  { id: 'offers', label: 'تخفیف‌ها', to: '/#offers' },
   { id: 'categories', label: 'دسته‌بندی‌ها', to: '/categories' },
   { id: 'products', label: 'فروشگاه', to: '/products' },
   { id: 'why', label: 'چرا پخش پرویز نیا؟', to: '/#why' },
@@ -81,24 +78,6 @@ function openAuthFromMenu(mode: 'login' | 'register') {
 </script>
 
 <template>
-    <!-- announcement bar -->
-    <div class="panel-dark bg-ink-900 text-cream-100">
-      <div class="container-page flex h-10 items-center justify-between gap-3 text-xs sm:text-[13px]">
-        <div class="flex items-center gap-2 sm:gap-3">
-          <Truck :size="15" class="shrink-0 text-brand-300" />
-          <span class="font-medium">ارسال رایگان به سراسر کشور</span>
-          <span class="h-1 w-1 rounded-full bg-cream-100/30"></span>
-          <span class="text-cream-100/70">
-            هزینهٔ بسته‌بندی {{ shop.packagingFee > 0 ? `${faNumber(shop.packagingFee)} تومان` : 'رایگان' }}
-          </span>
-        </div>
-        <div class="hidden items-center gap-2 text-cream-100/70 md:flex">
-          <Clock :size="14" class="text-saffron-300" />
-          <span>پرداخت امن با زرین‌پال · ثبت سفارش ۲۴ ساعته</span>
-        </div>
-      </div>
-    </div>
-
     <!-- sticky main header -->
     <header
       class="sticky top-0 z-40 border-b transition-all duration-300"

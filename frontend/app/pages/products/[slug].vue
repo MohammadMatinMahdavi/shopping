@@ -5,6 +5,7 @@ import {
   Check,
   Flame,
   Minus,
+  Package,
   PackageX,
   Plus,
   ShieldCheck,
@@ -14,13 +15,14 @@ import {
 } from 'lucide-vue-next';
 import ProductCard from '~/components/ProductCard.vue';
 import ProductVisual from '~/components/ProductVisual.vue';
+import FlavorPicker from '~/components/FlavorPicker.vue';
 import { getImageSlug, getProductDescription } from '~/data/catalog';
 import { getPackBackground } from '~/data/packs';
 import { breadcrumbSchema, itemListSchema, productImageUrl, productSchema } from '~/lib/schema';
 import { categoryPath, decodeURIComponentSafe, findProductBySlug, getProductSlug, productPath, productSeoDescription, productSeoTitle } from '~/lib/urls';
 import { relatedProducts } from '~/lib/productSort';
 import { trackViewItem } from '~/lib/analytics';
-import { faNumber, toman } from '~/lib/format';
+import { faNumber, formatWeight, packagingInfo, toman } from '~/lib/format';
 import { useShopStore } from '~/stores/shop';
 
 const route = useRoute();
@@ -58,6 +60,14 @@ const saving = Math.max(0, product.price - product.effective_price);
 const visualSlug = getImageSlug(product.image_url);
 const bg = getPackBackground(visualSlug);
 const imageUrl = productImageUrl(product, siteUrl);
+const weightLabel = computed(() => formatWeight(product.weight_grams));
+const pack = computed(() => packagingInfo(product.packaging));
+const packIcon = computed(() => (pack.value.kind === 'bag' ? ShoppingBag : Package));
+const packTone = computed(() =>
+  pack.value.kind === 'bag'
+    ? 'bg-leaf-100 text-leaf-700 ring-1 ring-leaf-500/25'
+    : 'bg-brand-50 text-brand-700 ring-1 ring-brand-500/25',
+);
 
 const related = computed(() => relatedProducts(products.value, product, 4));
 
@@ -202,16 +212,18 @@ onMounted(() => {
               {{ product.category }}
             </NuxtLink>
             <span
-              v-if="product.packaging"
-              class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-[12px] font-bold text-brand-700 ring-1 ring-brand-200"
+              v-if="pack.label"
+              class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-extrabold"
+              :class="packTone"
             >
-              {{ product.packaging }}
+              <component :is="packIcon" :size="14" :stroke-width="2.5" />
+              {{ pack.label }}
             </span>
             <span
-              v-if="product.weight_grams"
-              class="inline-flex items-center rounded-full bg-cream-200/70 px-3 py-1.5 text-[12px] font-semibold text-ink-600"
+              v-if="weightLabel"
+              class="inline-flex items-center rounded-full bg-ink-900 px-3 py-1.5 text-[12px] font-extrabold text-cream-50"
             >
-              وزن: {{ faNumber(product.weight_grams) }} گرم
+              {{ weightLabel }}
             </span>
           </div>
 
@@ -264,35 +276,17 @@ onMounted(() => {
             </p>
 
             <!-- flavor picker -->
-            <div v-if="flavors.length > 0" class="mt-5 border-t border-dashed border-ink-900/10 pt-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-[13.5px] font-extrabold text-ink-900">انتخاب طعم</h2>
-                <span v-if="flavorMissing" class="text-[11.5px] font-bold text-berry-600">برای خرید، یکی از طعم‌ها را انتخاب کن</span>
-                <span v-else class="text-[11.5px] font-semibold text-leaf-600">طعم انتخابی: {{ selectedFlavor }}</span>
-              </div>
-              <div class="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label="انتخاب طعم">
-                <button
-                  v-for="flavor in flavors"
-                  :key="flavor"
-                  type="button"
-                  role="radio"
-                  :aria-checked="selectedFlavor === flavor"
-                  class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12.5px] font-bold transition active:scale-95"
-                  :class="
-                    selectedFlavor === flavor
-                      ? 'border-brand-500 bg-brand-500 text-white shadow-glow'
-                      : 'border-ink-900/10 bg-cream-50 text-ink-700 hover:border-brand-300 hover:text-brand-600'
-                  "
-                  @click="pickFlavor(flavor)"
-                >
-                  <Check v-if="selectedFlavor === flavor" :size="13" :stroke-width="3" />
-                  {{ flavor }}
-                </button>
-              </div>
-              <p v-if="selectedFlavor && selectedCartQty > 0" class="mt-2 text-[11.5px] font-semibold text-leaf-600">
-                از طعم «{{ selectedFlavor }}» {{ faNumber(selectedCartQty) }} عدد در سبدت داری.
-              </p>
-            </div>
+            <FlavorPicker
+              v-if="flavors.length > 0"
+              class="mt-5"
+              :flavors="flavors"
+              :model-value="selectedFlavor"
+              :missing="flavorMissing"
+              @update:model-value="pickFlavor"
+            />
+            <p v-if="selectedFlavor && selectedCartQty > 0" class="mt-2 text-[11.5px] font-semibold text-leaf-600">
+              از طعم «{{ selectedFlavor }}» {{ faNumber(selectedCartQty) }} عدد در سبدت داری.
+            </p>
 
             <!-- purchase controls -->
             <div v-if="inStock" class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -391,9 +385,9 @@ onMounted(() => {
                   <th scope="row" class="bg-cream-50 px-4 py-3 text-start font-bold text-ink-600">بسته‌بندی</th>
                   <td class="px-4 py-3 text-ink-800">{{ product.packaging }}</td>
                 </tr>
-                <tr v-if="product.weight_grams" class="border-b border-ink-900/[.05]">
+                <tr v-if="weightLabel" class="border-b border-ink-900/[.05]">
                   <th scope="row" class="bg-cream-50 px-4 py-3 text-start font-bold text-ink-600">وزن</th>
-                  <td class="px-4 py-3 text-ink-800">{{ faNumber(product.weight_grams) }} گرم</td>
+                  <td class="px-4 py-3 text-ink-800">{{ weightLabel }}</td>
                 </tr>
                 <tr v-if="flavors.length > 0" class="border-b border-ink-900/[.05]">
                   <th scope="row" class="bg-cream-50 px-4 py-3 text-start font-bold text-ink-600">طعم‌ها</th>

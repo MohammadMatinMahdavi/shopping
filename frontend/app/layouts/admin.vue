@@ -342,9 +342,9 @@ function logout() {
     </aside>
 
     <!-- ================================ content ================================ -->
-    <div class="relative flex min-h-screen flex-col lg:ms-[282px]">
+    <div class="relative flex min-h-screen min-w-0 flex-col lg:ms-[282px]">
       <!-- topbar -->
-      <header class="adm-topbar z-30 flex items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <header class="adm-topbar z-30 flex min-w-0 items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <button
           type="button"
           class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white text-ink-800 shadow-card ring-1 ring-ink-900/[.06] transition hover:bg-cream-50 active:scale-95 lg:hidden"
@@ -408,7 +408,7 @@ function logout() {
       </header>
 
       <!-- page -->
-      <main class="relative flex-1 px-4 pb-12 pt-5 sm:px-6 sm:pt-6 lg:px-8">
+      <main class="relative min-w-0 flex-1 px-4 pb-12 pt-5 sm:px-6 sm:pt-6 lg:px-8">
         <slot />
       </main>
     </div>

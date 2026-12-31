@@ -13,6 +13,33 @@ export function toman(value: number): string {
   return `${faNumber(value)} تومان`;
 }
 
+/** 5000 -> «۵ کیلوگرم» · 450 -> «۴۵۰ گرم» */
+export function formatWeight(grams: number | null | undefined): string {
+  if (!grams || grams <= 0) return '';
+  if (grams >= 1000) {
+    const kg = grams / 1000;
+    const rounded = Number.isInteger(kg) ? kg : Number(kg.toFixed(2));
+    return `${faNumber(rounded)} کیلوگرم`;
+  }
+  return `${faNumber(grams)} گرم`;
+}
+
+export type PackagingKind = 'carton' | 'bag' | 'other';
+
+export interface PackagingInfo {
+  kind: PackagingKind;
+  label: string;
+}
+
+/** Classifies the packaging label so cards can show carton vs. bag clearly. */
+export function packagingInfo(packaging: string | null | undefined): PackagingInfo {
+  const label = (packaging ?? '').replace(/\s+/g, ' ').trim();
+  if (!label) return { kind: 'other', label: '' };
+  if (/کارتن|جعبه/.test(label)) return { kind: 'carton', label };
+  if (/کیسه|پاکت|ساک/.test(label)) return { kind: 'bag', label };
+  return { kind: 'other', label };
+}
+
 /** Convert Latin digits in a string to Persian digits. */
 export function toPersianDigits(value: string | number): string {
   return String(value).replace(/\d/g, (digit) => FA_DIGITS[Number(digit)] ?? digit);

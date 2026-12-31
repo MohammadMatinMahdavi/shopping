@@ -35,6 +35,7 @@ onBeforeUnmount(() => {
     <ScrollProgress />
     <AmbientFX />
     <div class="relative z-10">
+      <FreeShippingBanner />
       <AnnouncementBanner />
       <AppHeader />
       <main>

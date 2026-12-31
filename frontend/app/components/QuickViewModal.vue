@@ -2,11 +2,12 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { Check, Flame, Minus, Package, Plus, ShieldCheck, ShoppingBag, Sparkles, Tag, X } from 'lucide-vue-next';
 import ProductVisual from './ProductVisual.vue';
+import FlavorPicker from './FlavorPicker.vue';
 import { useShopStore } from '../stores/shop';
 import { useEscape } from '../composables/useEscape';
 import { UTILITY_HIGHLIGHTS, getImageSlug, getProductDescription } from '../data/catalog';
 import { getPackBackground } from '../data/packs';
-import { faNumber, toman } from '../lib/format';
+import { faNumber, formatWeight, packagingInfo, toman } from '../lib/format';
 
 const shop = useShopStore();
 const product = computed(() => shop.quickViewProduct);
@@ -18,6 +19,14 @@ const selectedFlavor = ref<string | null>(null);
 const panel = ref<HTMLElement | null>(null);
 
 const flavors = computed(() => product.value?.flavors ?? []);
+const pack = computed(() => packagingInfo(product.value?.packaging));
+const packIcon = computed(() => (pack.value.kind === 'bag' ? ShoppingBag : Package));
+const packTone = computed(() =>
+  pack.value.kind === 'bag'
+    ? 'bg-leaf-100 text-leaf-700 ring-1 ring-leaf-500/25'
+    : 'bg-brand-50 text-brand-700 ring-1 ring-brand-500/25',
+);
+const weightLabel = computed(() => formatWeight(product.value?.weight_grams));
 const inCart = computed(() => (product.value ? shop.quantityInCart(product.value.id) : 0));
 const selectedInCart = computed(() =>
   product.value && selectedFlavor.value
@@ -147,9 +156,9 @@ function addToCart() {
               فعلاً ناموجود
             </span>
 
-            <div class="absolute bottom-5 left-5 hidden items-center gap-2 rounded-2xl bg-cream-50/85 px-3.5 py-2.5 text-xs font-semibold text-ink-700 shadow-card backdrop-blur sm:flex">
+            <div class="absolute bottom-5 left-5 hidden items-center gap-2 rounded-2xl bg-cream-50/90 px-3.5 py-2.5 text-xs font-bold text-leaf-700 shadow-card sm:flex">
               <Sparkles :size="14" class="text-saffron-500" />
-              ارسال به سراسر کشور
+              ارسال رایگان به سراسر کشور
             </div>
           </div>
 
@@ -165,17 +174,18 @@ function addToCart() {
             <!-- badges -->
             <div class="mt-5 flex flex-wrap items-center gap-2">
               <span
-                v-if="product.packaging"
-                class="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700"
+                v-if="pack.label"
+                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold"
+                :class="packTone"
               >
-                <Package :size="14" />
-                {{ product.packaging }}
+                <component :is="packIcon" :size="14" :stroke-width="2.4" />
+                {{ pack.label }}
               </span>
               <span
-                v-if="product.weight_grams"
-                class="inline-flex items-center gap-1.5 rounded-full border border-ink-900/10 bg-cream-50 px-3 py-1.5 text-xs font-medium text-ink-600"
+                v-if="weightLabel"
+                class="inline-flex items-center gap-1.5 rounded-full bg-ink-900 px-3 py-1.5 text-xs font-extrabold text-cream-50"
               >
-                {{ faNumber(product.weight_grams) }} گرم
+                {{ weightLabel }}
               </span>
               <span
                 v-if="product.stock > 8"
@@ -195,32 +205,14 @@ function addToCart() {
             </div>
 
             <!-- flavor picker -->
-            <div v-if="flavors.length > 0" class="mt-6">
-              <div class="flex items-center justify-between gap-2">
-                <h3 class="text-[13.5px] font-extrabold text-ink-900">انتخاب طعم</h3>
-                <span v-if="flavorMissing" class="text-[11.5px] font-bold text-berry-600">یکی از طعم‌ها را انتخاب کن</span>
-                <span v-else class="text-[11.5px] font-semibold text-leaf-600">طعم: {{ selectedFlavor }}</span>
-              </div>
-              <div class="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label="انتخاب طعم">
-                <button
-                  v-for="flavor in flavors"
-                  :key="flavor"
-                  type="button"
-                  role="radio"
-                  :aria-checked="selectedFlavor === flavor"
-                  class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12.5px] font-bold transition active:scale-95"
-                  :class="
-                    selectedFlavor === flavor
-                      ? 'border-brand-500 bg-brand-500 text-white shadow-glow'
-                      : 'border-ink-900/10 bg-cream-50 text-ink-700 hover:border-brand-300 hover:text-brand-600'
-                  "
-                  @click="pickFlavor(flavor)"
-                >
-                  <Check v-if="selectedFlavor === flavor" :size="13" :stroke-width="3" />
-                  {{ flavor }}
-                </button>
-              </div>
-            </div>
+            <FlavorPicker
+              v-if="flavors.length > 0"
+              class="mt-5"
+              :flavors="flavors"
+              :model-value="selectedFlavor"
+              :missing="flavorMissing"
+              @update:model-value="pickFlavor"
+            />
 
             <!-- highlights -->
             <ul class="mt-6 grid gap-2.5 sm:grid-cols-2">

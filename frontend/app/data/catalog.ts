@@ -45,7 +45,7 @@ export const CATALOG: Record<string, CatalogMeta> = {
   },
   'namnam-chips': {
     slug: 'namnam-chips',
-    description: 'چیپس ۴۵۰ گرمی نام‌نام با کیفیت عالی و طعمی خوشمزه؛ عرضه در کارتن هشت عددی.',
+    description: 'چیپس ۴۵۰ گرمی نام‌نام با کیفیت عالی و طعمی خوشمزه؛ هر بسته ۴۵۰ گرم، عرضه در کارتن هشت عددی.',
   },
   'french-fries': {
     slug: 'french-fries',
@@ -69,11 +69,11 @@ export const CATALOG: Record<string, CatalogMeta> = {
   },
   'coated-peanuts': {
     slug: 'coated-peanuts',
-    description: 'بادام زمینی روکش‌دار چوپی با ده طعم متنوع؛ از کچاپ و پیاز جعفری تا لیمویی، سس رنچ، پیتزایی و پنیری.',
+    description: 'بادام زمینی روکش‌دار چوپی در شش طعم خوش‌مزه؛ پنیری، کچاپ، پیاز جعفری، سرکه نمکی، باربیکیو و پیتزا؛ در کارتن پنج کیلویی.',
   },
   'choco-stick': {
     slug: 'choco-stick',
-    description: 'شوکو استیک ترد با مغز شکلاتی و چهار طعم نارگیل، شکلات، قهوه و توت‌فرنگی؛ در کارتن پنج کیلویی.',
+    description: 'شوکو استیک نخودی کیک ترد با پنج طعم خوش‌مزه؛ توت‌فرنگی، نارگیلی، شکلاتی، قهوه و سیب دارچین در کارتن پنج کیلویی.',
   },
   'choco-pillow': {
     slug: 'choco-pillow',

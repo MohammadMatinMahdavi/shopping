@@ -1054,6 +1054,34 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
   opacity: 0.22;
 }
 
+/* --------------------------- free shipping bar --------------------------- */
+.free-ship-bar {
+  background-image:
+    radial-gradient(70% 160% at 100% 50%, rgb(245 176 26 / 0.34), transparent 62%),
+    linear-gradient(100deg, #123c27 0%, #1f6a43 46%, #2f8f5b 100%);
+}
+.free-ship-badge {
+  background-color: #ffc83d;
+  color: #1e1814;
+  box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.5);
+}
+.promo-shine {
+  overflow: hidden;
+}
+.promo-shine::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 26%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  transform: translateX(-180%) skewX(-18deg);
+  animation: fx-shine-sweep 5.5s ease-in-out infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
 /* expanding ping ring behind live dots */
 .fx-ping {
   position: absolute;
@@ -1086,5 +1114,9 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
   .fx-twinkle {
     animation: none;
     will-change: auto;
+  }
+  .promo-shine::after {
+    animation: none;
+    display: none;
   }
 }
