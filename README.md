@@ -122,7 +122,8 @@ node scripts/check-seo.mjs
 
 - پروکسی معکوس در `frontend/nuxt.config.ts` (routeRules نیترو): مسیرهای `/api/**`، `/uploads/**` و `/admin/**` به `NUXT_BACKEND_URL` (پیش‌فرض `http://127.0.0.1:5000`) هدایت می‌شوند؛ پاسخ‌های API با `cache-control: no-store` برمی‌گردند.
 - کد بک‌اند در `backend/` نسخهٔ اصلی مخزن مرجع است و تغییری در آن داده نشده است.
-- دیتابیس SQLite در `backend/instance/shop.db` قرار دارد و در Git ثبت نمی‌شود.
+- دیتابیس آمادهٔ SQLite همراه مخزن در `backend/instance/shop.db` قرار دارد و شامل ۲۴ محصول و همهٔ تصاویر (۲۴ عکس محصول + لوگو، تصویر هیرو و تصویر برندشو) است؛ پس برای دیدن کامل سایت نیازی به اجرای `seed_catalog.py` یا داشتن پوشهٔ عکس‌ها نیست.
+- اگر قبل از `git pull` یک فایل `backend/instance/shop.db` قدیمی/خالی روی سیستم ساخته شده باشد، ابتدا آن را حذف کنید و بعد `git pull origin main` بزنید تا دیتابیس همراه مخزن جایگزین شود.
 - فایل‌های قدیمی Vite SPA (`src/`، `vite.config.ts`، `index.html`، `dist/`) حذف شده‌اند؛ نسخهٔ قدیمی در تاریخچهٔ Git باقی است.
 - برای ساخت خروجی تولیدی: `cd frontend && npm run build` و سپس `npm run preview` (پورت پیش‌فرض 3000).
 - برای بررسی سلامت تایپ‌ها: `cd frontend && npm run typecheck`.
