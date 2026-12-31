@@ -77,7 +77,7 @@ const phone = '09124521230';
           <div class="order-1 flex justify-center lg:order-2">
             <div class="animate-float-soft relative w-full max-w-[330px] rounded-[32px] bg-cream-50 p-2 shadow-lift ring-1 ring-ink-900/10 sm:max-w-[360px]">
               <img
-                :src="'/media/brand/promo.jpg'"
+                :src="'/brand/promo.jpg'"
                 alt="پخش پرویز نیا؛ بازرگانی و پخش تخصصی خوراکی و اسنک در ایران"
                 width="1024"
                 height="1536"

@@ -30,7 +30,7 @@ export const BRAND_ADDRESS = {
   addressRegion: 'قم',
   addressCountry: 'IR',
 };
-export const BRAND_LOGO_PATH = '/media/brand/logo.jpg';
+export const BRAND_LOGO_PATH = '/brand/logo.jpg';
 
 export function organizationSchema(siteUrl: string, settings?: Partial<StoreSettings> | null) {
   const origin = siteOrigin(siteUrl);
@@ -49,7 +49,7 @@ export function organizationSchema(siteUrl: string, settings?: Partial<StoreSett
       height: 555,
       caption: SITE_NAME,
     },
-    image: [logoUrl, absoluteUrl(origin, '/media/brand/badge.jpg')],
+    image: [logoUrl, absoluteUrl(origin, '/brand/badge.jpg')],
     address: {
       '@type': 'PostalAddress',
       ...BRAND_ADDRESS,

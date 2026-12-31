@@ -12,7 +12,7 @@ const props = withDefaults(
   { size: 44, tone: 'dark', compact: false, eager: false },
 );
 
-// /media/brand/logo.jpg is 1080×555 (landscape wordmark with a light background).
+// /brand/logo.jpg is 1080×555 (landscape wordmark with a light background).
 const width = computed(() => Math.round((props.size * 1080) / 555));
 </script>
 
@@ -23,7 +23,7 @@ const width = computed(() => Math.round((props.size * 1080) / 555));
     dir="rtl"
   >
     <img
-      :src="'/media/brand/logo.jpg'"
+      :src="'/brand/logo.jpg'"
       :alt="compact ? 'پخش پرویز نیا' : ''"
       :width="width"
       :height="size"

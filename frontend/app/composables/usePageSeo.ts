@@ -38,7 +38,7 @@ export function usePageSeo(input: PageSeoInput) {
     const hasSearchQuery = route.query.q !== undefined || route.query.search !== undefined;
     const robots = toValue(input.robots) ?? (hasSearchQuery ? 'noindex, follow' : 'index, follow');
     const pageTitle = `${title} | پخش پرویز نیا`;
-    const fallbackImage = '/media/brand/logo.jpg';
+    const fallbackImage = '/brand/logo.jpg';
     const chosenImage = rawImage || fallbackImage;
     const image = /^https?:\/\//i.test(chosenImage)
       ? chosenImage

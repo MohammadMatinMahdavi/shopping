@@ -132,7 +132,7 @@ const packagingFee = computed(() => shop.packagingFee || 0);
           <div class="absolute inset-3 rounded-full bg-gradient-to-br from-saffron-300 via-saffron-200 to-brand-100 opacity-90 shadow-[inset_0_-30px_60px_rgba(242,91,42,.18),inset_0_24px_48px_rgba(255,255,255,.5)]"></div>
           <div class="hero-avatar animate-float absolute inset-5 overflow-hidden rounded-full shadow-[0_44px_70px_-32px_rgba(0,0,0,.7)] ring-[5px] ring-white/25">
             <img
-              :src="'/media/brand/badge.jpg'"
+              :src="'/brand/badge.jpg'"
               alt="پخش پرویز نیا؛ پخش تخصصی چیپس، پفک، شکلات و غلات صبحانه در ایران"
               width="1254"
               height="1254"
