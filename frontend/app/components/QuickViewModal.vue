@@ -13,7 +13,26 @@ const product = computed(() => shop.quickViewProduct);
 const slug = computed(() => getImageSlug(product.value?.image_url));
 const bg = computed(() => getPackBackground(slug.value));
 const description = computed(() => (product.value ? getProductDescription(product.value) : ''));
+const qty = ref(1);
+const selectedFlavor = ref<string | null>(null);
+const panel = ref<HTMLElement | null>(null);
+
+const flavors = computed(() => product.value?.flavors ?? []);
 const inCart = computed(() => (product.value ? shop.quantityInCart(product.value.id) : 0));
+const selectedInCart = computed(() =>
+  product.value && selectedFlavor.value
+    ? shop.quantityInCart(product.value.id, selectedFlavor.value)
+    : product.value && flavors.value.length === 0
+      ? shop.quantityInCart(product.value.id)
+      : 0,
+);
+const maxSelectable = computed(() =>
+  product.value ? Math.max(0, product.value.stock - inCart.value) : 0,
+);
+const flavorMissing = computed(() => flavors.value.length > 0 && !selectedFlavor.value);
+const canAdd = computed(
+  () => !!product.value && product.value.stock > 0 && maxSelectable.value > 0 && !flavorMissing.value,
+);
 const hasDiscount = computed(
   () => !!product.value && product.value.discount_percent > 0 && product.value.effective_price < product.value.price,
 );
@@ -21,31 +40,45 @@ const savings = computed(() =>
   product.value && hasDiscount.value ? (product.value.price - product.value.effective_price) * qty.value : 0,
 );
 
-const qty = ref(1);
-const panel = ref<HTMLElement | null>(null);
-
 useEscape(
   () => shop.quickViewId !== null,
   () => shop.closeQuickView(),
 );
 
+function resetSelection() {
+  qty.value = 1;
+  const list = product.value?.flavors ?? [];
+  selectedFlavor.value = list.length === 1 ? list[0]! : null;
+}
+
 watch(
   () => shop.quickViewId,
   async (id) => {
     if (id === null) return;
-    qty.value = 1;
+    resetSelection();
     await nextTick();
     panel.value?.focus();
   },
 );
 
-watch(product, (value) => {
-  if (value && qty.value > Math.max(value.stock, 1)) qty.value = Math.max(value.stock, 1);
+watch(product, () => {
+  resetSelection();
 });
 
+watch([qty, maxSelectable], () => {
+  const cap = Math.max(1, maxSelectable.value);
+  if (qty.value > cap) qty.value = cap;
+  if (qty.value < 1) qty.value = 1;
+});
+
+function pickFlavor(flavor: string) {
+  selectedFlavor.value = flavor;
+  qty.value = 1;
+}
+
 function addToCart() {
-  if (!product.value) return;
-  shop.addItem(product.value.id, qty.value);
+  if (!product.value || !canAdd.value) return;
+  shop.addItem(product.value.id, qty.value, selectedFlavor.value);
   qty.value = 1;
 }
 </script>
@@ -78,25 +111,24 @@ function addToCart() {
         <div class="grid md:grid-cols-[.95fr_1.05fr]">
           <!-- media -->
           <div
-            class="relative min-h-[300px] overflow-hidden sm:min-h-[360px] md:min-h-[620px]"
+            class="relative min-h-[280px] overflow-hidden p-4 sm:min-h-[340px] md:min-h-[640px]"
             :style="{ background: `linear-gradient(150deg, ${bg.from}, ${bg.to})` }"
           >
             <div class="absolute inset-0 bg-dots opacity-40" aria-hidden="true"></div>
-            <div class="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/30" aria-hidden="true"></div>
-            <div class="absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-white/20" aria-hidden="true"></div>
-            <div class="absolute inset-x-10 bottom-10 top-10 rounded-full border border-dashed border-ink-900/10" aria-hidden="true"></div>
+            <div class="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/35" aria-hidden="true"></div>
+            <div class="absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-white/25" aria-hidden="true"></div>
 
             <ProductVisual
               :image-url="product.image_url"
               :name="product.name"
               :weight="product.weight_grams"
-              class="absolute left-1/2 top-1/2 w-[82%] max-w-[340px] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_35px_30px_rgba(30,24,20,.22)]"
+              class="absolute inset-4 h-[calc(100%-2rem)] w-[calc(100%-2rem)] rounded-[24px] object-contain drop-shadow-[0_24px_24px_rgba(30,24,20,.18)]"
               :class="product.stock <= 0 ? 'opacity-80 saturate-[.55]' : ''"
             />
 
             <div class="absolute right-5 top-5 flex flex-wrap gap-2">
               <span class="rounded-full bg-cream-50/90 px-3.5 py-1.5 text-[13px] font-semibold text-ink-700 shadow-sm backdrop-blur">
-                {{ product.category ?? 'تنقلات' }}
+                {{ product.category ?? 'محصولات' }}
               </span>
             </div>
 
@@ -125,7 +157,7 @@ function addToCart() {
           <div class="p-6 sm:p-8 md:p-9">
             <span class="inline-flex items-center gap-2 text-xs font-bold text-brand-500">
               <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span>
-              پخش پرویز نیا · دست‌چین‌شده
+              پخش پرویز نیا · بسته‌بندی اصلی
             </span>
             <h2 class="mt-2 text-2xl font-extrabold leading-[1.6] text-ink-900 sm:text-[29px]">{{ product.name }}</h2>
             <p class="mt-3 text-[14.5px] leading-8 text-ink-600">{{ description }}</p>
@@ -133,10 +165,16 @@ function addToCart() {
             <!-- badges -->
             <div class="mt-5 flex flex-wrap items-center gap-2">
               <span
+                v-if="product.packaging"
+                class="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700"
+              >
+                <Package :size="14" />
+                {{ product.packaging }}
+              </span>
+              <span
                 v-if="product.weight_grams"
                 class="inline-flex items-center gap-1.5 rounded-full border border-ink-900/10 bg-cream-50 px-3 py-1.5 text-xs font-medium text-ink-600"
               >
-                <Package :size="14" />
                 {{ faNumber(product.weight_grams) }} گرم
               </span>
               <span
@@ -154,6 +192,34 @@ function addToCart() {
                 فقط {{ faNumber(product.stock) }} عدد باقی مانده
               </span>
               <span v-else class="rounded-full bg-cream-200 px-3 py-1.5 text-xs font-bold text-ink-500">ناموجود</span>
+            </div>
+
+            <!-- flavor picker -->
+            <div v-if="flavors.length > 0" class="mt-6">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-[13.5px] font-extrabold text-ink-900">انتخاب طعم</h3>
+                <span v-if="flavorMissing" class="text-[11.5px] font-bold text-berry-600">یکی از طعم‌ها را انتخاب کن</span>
+                <span v-else class="text-[11.5px] font-semibold text-leaf-600">طعم: {{ selectedFlavor }}</span>
+              </div>
+              <div class="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label="انتخاب طعم">
+                <button
+                  v-for="flavor in flavors"
+                  :key="flavor"
+                  type="button"
+                  role="radio"
+                  :aria-checked="selectedFlavor === flavor"
+                  class="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12.5px] font-bold transition active:scale-95"
+                  :class="
+                    selectedFlavor === flavor
+                      ? 'border-brand-500 bg-brand-500 text-white shadow-glow'
+                      : 'border-ink-900/10 bg-cream-50 text-ink-700 hover:border-brand-300 hover:text-brand-600'
+                  "
+                  @click="pickFlavor(flavor)"
+                >
+                  <Check v-if="selectedFlavor === flavor" :size="13" :stroke-width="3" />
+                  {{ flavor }}
+                </button>
+              </div>
             </div>
 
             <!-- highlights -->
@@ -207,7 +273,7 @@ function addToCart() {
                   <button
                     type="button"
                     class="grid h-9 w-9 place-items-center rounded-full bg-cream-100 text-ink-900 shadow-sm transition hover:bg-cream-200 active:scale-90 disabled:opacity-40"
-                    :disabled="qty >= product.stock"
+                    :disabled="qty >= Math.max(1, maxSelectable)"
                     aria-label="افزایش تعداد"
                     @click="qty += 1"
                   >
@@ -219,11 +285,16 @@ function addToCart() {
               <button
                 v-if="product.stock > 0"
                 type="button"
-                class="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-ink-900 py-3.5 text-[15px] font-bold text-cream-50 transition hover:bg-ink-800 active:scale-[.98]"
+                :disabled="!canAdd"
+                class="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-ink-900 py-3.5 text-[15px] font-bold text-cream-50 transition hover:bg-ink-800 active:scale-[.98] disabled:cursor-not-allowed disabled:bg-ink-300"
                 @click="addToCart"
               >
                 <ShoppingBag :size="18" />
-                افزودن به سبد خرید
+                <template v-if="flavorMissing">ابتدا طعم را انتخاب کن</template>
+                <template v-else-if="maxSelectable <= 0">حداکثر موجودی در سبد شماست</template>
+                <template v-else>
+                  افزودن به سبد خرید{{ selectedFlavor ? ` — ${selectedFlavor}` : '' }}
+                </template>
               </button>
               <button
                 v-else
@@ -234,8 +305,11 @@ function addToCart() {
                 فعلاً ناموجود است
               </button>
 
-              <p v-if="inCart > 0" class="mt-3 text-center text-xs leading-6 text-ink-500">
-                در حال حاضر <b class="text-ink-900">{{ faNumber(inCart) }} عدد</b> از این محصول در سبدت داری.
+              <p v-if="selectedInCart > 0" class="mt-3 text-center text-xs leading-6 text-ink-500">
+                از این طعم <b class="text-ink-900">{{ faNumber(selectedInCart) }} عدد</b> در سبدت داری.
+              </p>
+              <p v-if="inCart > 0" class="mt-1 text-center text-xs leading-6 text-ink-500">
+                در مجموع <b class="text-ink-900">{{ faNumber(inCart) }} عدد</b> از این محصول در سبدت داری.
                 <button
                   type="button"
                   class="font-bold text-brand-600 underline underline-offset-4 hover:text-brand-700"

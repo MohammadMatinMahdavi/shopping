@@ -108,7 +108,7 @@ function browse() {
           <div class="flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-5">
             <article
               v-for="line in shop.cartLines"
-              :key="line.product.id"
+              :key="line.key"
               class="flex gap-3 rounded-[24px] border border-ink-900/[.06] bg-cream-50 p-3 shadow-sm ring-1 ring-ink-900/[.03]"
             >
               <button
@@ -132,6 +132,9 @@ function browse() {
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
                     <h3 class="truncate text-[13.5px] font-extrabold text-ink-900">{{ line.product.name }}</h3>
+                    <p v-if="line.flavor" class="mt-1 inline-flex items-center rounded-full bg-saffron-100 px-2 py-0.5 text-[10.5px] font-bold text-ink-700">
+                      طعم: {{ line.flavor }}
+                    </p>
                     <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-ink-400">
                       <span v-if="line.product.discount_percent > 0" class="font-bold text-berry-500">
                         {{ faNumber(line.product.discount_percent) }}٪ تخفیف
@@ -143,7 +146,7 @@ function browse() {
                     type="button"
                     class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-400 transition hover:bg-berry-100 hover:text-berry-500"
                     :aria-label="`حذف ${line.product.name} از سبد`"
-                    @click="shop.removeItem(line.product.id)"
+                    @click="shop.removeItem(line.product.id, line.flavor)"
                   >
                     <Trash2 :size="15" />
                   </button>
@@ -155,7 +158,7 @@ function browse() {
                       type="button"
                       class="grid h-7 w-7 place-items-center rounded-full text-ink-700 transition hover:bg-cream-200 active:scale-90"
                       :aria-label="`کاهش تعداد ${line.product.name}`"
-                      @click="shop.setQuantity(line.product.id, line.quantity - 1)"
+                      @click="shop.setQuantity(line.product.id, line.quantity - 1, line.flavor)"
                     >
                       <Minus :size="14" />
                     </button>
@@ -163,9 +166,9 @@ function browse() {
                     <button
                       type="button"
                       class="grid h-7 w-7 place-items-center rounded-full bg-cream-100 text-ink-900 shadow-sm transition hover:bg-cream-200 active:scale-90 disabled:opacity-35"
-                      :disabled="line.quantity >= line.product.stock"
+                      :disabled="shop.quantityInCart(line.product.id) >= line.product.stock"
                       :aria-label="`افزایش تعداد ${line.product.name}`"
-                      @click="shop.setQuantity(line.product.id, line.quantity + 1)"
+                      @click="shop.setQuantity(line.product.id, line.quantity + 1, line.flavor)"
                     >
                       <Plus :size="14" />
                     </button>

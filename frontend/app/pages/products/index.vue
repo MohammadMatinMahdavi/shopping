@@ -27,7 +27,9 @@ const canonicalPath = computed(() => pagePath('/products', currentPage.value));
 // A page number outside the real range falls back to canonical /products and must not be indexed.
 const robots = computed(() => (page.value !== currentPage.value ? 'noindex, follow' : undefined));
 const title = computed(() =>
-  currentPage.value > 1 ? `صفحهٔ ${faNumber(currentPage.value)} | خرید آنلاین تنقلات و خوراکی‌ها` : 'خرید آنلاین تنقلات و خوراکی‌ها',
+  currentPage.value > 1
+    ? `صفحهٔ ${faNumber(currentPage.value)} | خرید آنلاین چیپس، پفک، شکلات و غلات`
+    : 'خرید آنلاین چیپس، پفک، شکلات و غلات',
 );
 const description = computed(() => {
   const names = products.value.slice(0, 3).map((product) => product.name);
@@ -99,8 +101,8 @@ useJsonLd(
           همهٔ محصولات پخش پرویز نیا
         </h1>
         <p class="mt-3 text-base leading-8 text-ink-500">
-          تمام تنقلات و خوراکی‌های پخش پرویز نیا در یک صفحه؛ دسته‌بندی مورد علاقه‌ات را انتخاب کن، قیمت‌ها را مقایسه کن و
-          سفارشت را با پرداخت امن و ارسال به سراسر کشور ثبت کن.
+          تمام چیپس‌ها، پفک‌ها، اسنک‌ها، شکلات‌ها، بیسکویت‌ها و غلات صبحانهٔ پخش پرویز نیا در یک صفحه؛ دسته‌بندی مورد
+          علاقه‌ات را انتخاب کن، قیمت‌ها را مقایسه کن و سفارشت را با پرداخت امن و ارسال به سراسر کشور ثبت کن.
         </p>
         <p v-if="ok" class="mt-2 text-[13.5px] font-semibold text-ink-500">
           {{ faNumber(products.length) }} محصول در {{ faNumber(categories.length) }} دسته‌بندی

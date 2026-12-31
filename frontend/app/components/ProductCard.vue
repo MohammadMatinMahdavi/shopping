@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Eye, Flame, Minus, Plus, Tag } from 'lucide-vue-next';
+import { Eye, Flame, Package, ShoppingBag, Tag } from 'lucide-vue-next';
 import ProductVisual from './ProductVisual.vue';
 import { useShopStore } from '../stores/shop';
 import type { Product } from '../types';
@@ -22,6 +22,7 @@ const toCategory = computed(() => (props.product.category ? categoryPath(props.p
 const qty = computed(() => shop.quantityInCart(props.product.id));
 const state = computed(() => shop.stockState(props.product));
 const description = computed(() => getProductDescription(props.product));
+const flavors = computed(() => props.product.flavors ?? []);
 const hasDiscount = computed(() => props.product.discount_percent > 0 && props.product.effective_price < props.product.price);
 </script>
 
@@ -66,7 +67,7 @@ const hasDiscount = computed(() => props.product.discount_percent > 0 && props.p
         v-else
         class="pointer-events-none absolute right-3 top-3 z-10 max-w-[58%] truncate rounded-full bg-cream-50/90 px-3 py-1 text-[11px] font-semibold text-ink-700 shadow-sm backdrop-blur"
       >
-        تنقلات
+        خوراکی
       </span>
 
       <!-- discount badge -->
@@ -121,7 +122,23 @@ const hasDiscount = computed(() => props.product.discount_percent > 0 && props.p
       </div>
       <p class="line-clamp-2 mt-1.5 text-[13.5px] leading-7 text-ink-500">{{ description }}</p>
 
-      <div class="mt-auto flex items-end justify-between gap-2 pt-4">
+      <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-ink-600">
+        <span
+          v-if="product.packaging"
+          class="inline-flex items-center gap-1 rounded-full bg-cream-100 px-2.5 py-1"
+        >
+          <Package :size="12" class="text-brand-500" />
+          {{ product.packaging }}
+        </span>
+        <span
+          v-if="flavors.length > 0"
+          class="inline-flex items-center gap-1 rounded-full bg-saffron-100 px-2.5 py-1 text-ink-700"
+        >
+          {{ flavors.length > 1 ? `${faNumber(flavors.length)} طعم` : 'تک‌طعم' }}
+        </span>
+      </div>
+
+      <div class="mt-auto flex items-end justify-between gap-2 pt-3.5">
         <div class="flex flex-col leading-tight">
           <span class="flex items-center gap-1.5 text-[11.5px] text-ink-400">
             قیمت
@@ -129,64 +146,46 @@ const hasDiscount = computed(() => props.product.discount_percent > 0 && props.p
               {{ faNumber(product.price) }}
             </span>
           </span>
-          <span class="text-[22px] font-extrabold" :class="hasDiscount ? 'text-brand-600' : 'text-ink-900'">
+          <span class="text-[21px] font-extrabold" :class="hasDiscount ? 'text-brand-600' : 'text-ink-900'">
             {{ faNumber(product.effective_price) }}
             <span class="text-[12.5px] font-medium text-ink-500">تومان</span>
           </span>
         </div>
 
-        <template v-if="state !== 'out'">
-          <!-- in-cart stepper -->
-          <div
-            v-if="qty > 0"
-            class="flex items-center gap-0.5 rounded-full bg-ink-900 p-1 text-cream-50 shadow-card"
-          >
-            <button
-              type="button"
-              class="grid h-9 w-9 place-items-center rounded-full transition hover:bg-white/10 active:scale-90"
-              :aria-label="`کاهش تعداد ${product.name}`"
-              @click="shop.setQuantity(product.id, qty - 1)"
-            >
-              <Minus :size="16" />
-            </button>
-            <span class="w-6 text-center text-sm font-extrabold">{{ faNumber(qty) }}</span>
-            <button
-              type="button"
-              class="grid h-9 w-9 place-items-center rounded-full bg-brand-500 transition hover:bg-brand-600 active:scale-90 disabled:opacity-40 disabled:hover:bg-brand-500"
-              :disabled="qty >= product.stock"
-              :aria-label="`افزایش تعداد ${product.name}`"
-              @click="shop.setQuantity(product.id, qty + 1)"
-            >
-              <Plus :size="16" />
-            </button>
-          </div>
-
-          <!-- add button -->
-          <button
-            v-else
-            type="button"
-            class="fx-shine group/btn inline-flex items-center gap-2 rounded-full bg-gradient-to-l from-brand-600 to-brand-500 py-1.5 pe-1.5 ps-4 text-[15px] font-bold text-white shadow-glow transition hover:brightness-105 active:scale-95"
-            :aria-label="`افزودن ${product.name} به سبد خرید`"
-            @click="shop.addItem(product.id)"
-          >
-            افزودن
+        <!-- No direct add-to-cart here: open the details sheet so the customer picks a flavor first. -->
+        <button
+          v-if="state !== 'out'"
+          type="button"
+          class="fx-shine group/btn inline-flex shrink-0 items-center gap-2 rounded-full bg-gradient-to-l from-brand-600 to-brand-500 py-2 pe-2 ps-3.5 text-[13px] font-bold text-white shadow-glow transition hover:brightness-105 active:scale-95"
+          :aria-label="`مشاهدهٔ مشخصات و افزودن ${product.name} به سبد خرید`"
+          @click="shop.openQuickView(product.id)"
+        >
+          <span class="relative">
+            انتخاب و خرید
             <span
-              class="grid h-8 w-8 place-items-center rounded-full bg-white/20 transition-transform duration-300 group-hover/btn:rotate-90"
+              v-if="qty > 0"
+              class="absolute -end-4 -top-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-cream-50 px-1 text-[10px] font-extrabold text-brand-600"
             >
-              <Plus :size="16" />
+              {{ faNumber(qty) }}
             </span>
-          </button>
-        </template>
-
+          </span>
+          <span class="grid h-7 w-7 place-items-center rounded-full bg-white/20">
+            <Eye :size="14" />
+          </span>
+        </button>
         <button
           v-else
           type="button"
           disabled
-          class="rounded-full bg-cream-200 px-4 py-2.5 text-[13px] font-semibold text-ink-400"
+          class="rounded-full bg-cream-200 px-3.5 py-2 text-[12px] font-semibold text-ink-400"
         >
           ناموجود
         </button>
       </div>
+      <p v-if="qty > 0 && state !== 'out'" class="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-leaf-600">
+        <ShoppingBag :size="12" />
+        {{ faNumber(qty) }} عدد از این محصول در سبدت است
+      </p>
     </div>
     <span class="sr-only">{{ toman(product.effective_price) }}</span>
   </article>

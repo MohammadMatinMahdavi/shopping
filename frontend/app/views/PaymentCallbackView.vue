@@ -406,12 +406,19 @@ watch(phase, (value) => {
             </div>
 
             <ul class="mt-4 space-y-3">
-              <li v-for="item in snapshot.items" :key="item.productId" class="flex items-center gap-3">
+              <li
+                v-for="(item, index) in snapshot.items"
+                :key="`${item.productId}-${item.flavor ?? ''}-${index}`"
+                class="flex items-center gap-3"
+              >
                 <span class="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-cream-50 shadow-sm">
                   <ProductVisual :image-url="item.imageUrl" :name="item.name" :weight="item.weightGrams" class="w-[94%]" />
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-[12.5px] font-bold text-ink-800">{{ item.name }}</span>
+                  <span class="block truncate text-[12.5px] font-bold text-ink-800">
+                    {{ item.name }}
+                    <span v-if="item.flavor" class="text-[11px] font-medium text-brand-600">({{ item.flavor }})</span>
+                  </span>
                   <span class="mt-0.5 block text-[10.5px] text-ink-400">
                     {{ faNumber(item.quantity) }} × {{ toman(item.unitPrice) }}
                   </span>

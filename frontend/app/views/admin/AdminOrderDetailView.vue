@@ -341,6 +341,7 @@ function refresh() {
                   <tr v-for="(item, index) in details.items" :key="`${item.productId ?? 'x'}-${index}`">
                     <td class="min-w-[170px]">
                       <p class="font-bold text-ink-900">{{ item.productName }}</p>
+                      <p v-if="item.flavor" class="mt-0.5 text-[11px] font-bold text-brand-600">طعم: {{ item.flavor }}</p>
                       <p v-if="item.productId" class="adm-code mt-0.5 text-[10.5px] text-ink-400">#{{ item.productId }}</p>
                     </td>
                     <td>

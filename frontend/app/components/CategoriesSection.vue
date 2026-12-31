@@ -29,7 +29,7 @@ const cards = computed<CategoryCard[]>(() => {
     title: 'همهٔ محصولات',
     subtitle: `${faNumber(shop.products.length)} محصول متنوع`,
     imageUrl: firstProduct?.image_url ?? null,
-    slug: getImageSlug(firstProduct?.image_url) ?? 'popcorn',
+    slug: getImageSlug(firstProduct?.image_url),
     bgFrom: '#221B16',
     bgTo: '#3B2E25',
     dark: true,
@@ -72,7 +72,7 @@ const cards = computed<CategoryCard[]>(() => {
         </p>
       </div>
 
-      <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
         <NuxtLink
           v-for="(card, index) in cards"
           :key="card.key"

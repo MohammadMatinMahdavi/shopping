@@ -187,7 +187,7 @@ async function onSubmit() {
       /* ignore */
     }
     await shop.submitOrderAndPay({
-      items: shop.cart.map((line) => ({ product_id: line.productId, quantity: line.quantity })),
+      items: shop.cart.map((line) => ({ product_id: line.productId, flavor: line.flavor, quantity: line.quantity })),
       recipient_name: form.name.trim(),
       recipient_phone: form.phone.trim(),
       shipping_address: form.address.trim(),
@@ -530,7 +530,7 @@ async function onSubmit() {
                 </div>
 
                 <ul class="no-scrollbar mt-5 max-h-[230px] space-y-3 overflow-y-auto pe-1">
-                  <li v-for="line in shop.cartLines" :key="line.product.id" class="flex items-center gap-3">
+                  <li v-for="line in shop.cartLines" :key="line.key" class="flex items-center gap-3">
                     <span
                       class="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl"
                       :style="{
@@ -545,7 +545,10 @@ async function onSubmit() {
                       />
                     </span>
                     <span class="min-w-0 flex-1">
-                      <span class="block truncate text-[13px] font-bold">{{ line.product.name }}</span>
+                      <span class="block truncate text-[13px] font-bold">
+                        {{ line.product.name }}
+                        <span v-if="line.flavor" class="text-[11px] font-medium text-saffron-300">({{ line.flavor }})</span>
+                      </span>
                       <span class="mt-0.5 block text-[11px] text-cream-100/55">
                         {{ faNumber(line.quantity) }} × {{ faNumber(line.unitPrice) }} تومان
                         <span v-if="line.product.discount_percent > 0" class="ms-1 text-saffron-300">

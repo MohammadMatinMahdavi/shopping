@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import PackShot from './PackShot.vue';
-import { getImageSlug, isUploadedImage } from '../data/catalog';
+import { Package } from 'lucide-vue-next';
+import { isUploadedImage } from '../data/catalog';
 
 const props = defineProps<{
   imageUrl?: string | null;
@@ -14,7 +14,6 @@ const props = defineProps<{
 
 const trimmedUrl = computed(() => props.imageUrl?.trim() || null);
 const hasImage = computed(() => isUploadedImage(trimmedUrl.value));
-const resolvedSlug = computed(() => props.slug ?? getImageSlug(trimmedUrl.value));
 </script>
 
 <template>
@@ -27,5 +26,7 @@ const resolvedSlug = computed(() => props.slug ?? getImageSlug(trimmedUrl.value)
     decoding="async"
     class="object-contain"
   />
-  <PackShot v-else :slug="resolvedSlug" :name="name" :weight="weight" />
+  <span v-else class="grid h-full w-full place-items-center text-ink-400" role="img" :aria-label="name">
+    <Package :size="44" :stroke-width="1.5" />
+  </span>
 </template>

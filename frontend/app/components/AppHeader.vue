@@ -105,7 +105,7 @@ function openAuthFromMenu(mode: 'login' | 'register') {
       :class="
         scrolled
           ? 'glass border-ink-900/[.06] shadow-[0_16px_40px_-30px_rgba(30,24,20,.45)]'
-          : 'border-transparent bg-cream-100/70 backdrop-blur-sm'
+          : 'border-transparent bg-cream-100/95'
       "
     >
       <div class="container-page flex h-[70px] items-center justify-between gap-2 sm:gap-3">

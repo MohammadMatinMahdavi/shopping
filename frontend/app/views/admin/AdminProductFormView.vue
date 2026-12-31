@@ -48,6 +48,8 @@ function emptyValues(): ProductFormValues {
     low_stock_threshold: '5',
     category: '',
     weight_grams: '',
+    packaging: '',
+    flavors: '',
     is_active: true,
     image_url: '',
   };
@@ -74,7 +76,7 @@ const categories = computed(() => {
   store.products.forEach((product) => {
     if (product.category) set.add(product.category);
   });
-  ['تنقلات', 'شکلات', 'آجیل', 'نوشیدنی', 'لبنیات'].forEach((name) => set.add(name));
+  ['چیپس و سیب‌زمینی', 'پفک و اسنک', 'شکلات و بیسکویت', 'غلات و صبحانه'].forEach((name) => set.add(name));
   return Array.from(set).sort((a, b) => a.localeCompare(b, 'fa'));
 });
 
@@ -223,6 +225,18 @@ function validate(): boolean {
     if (weight === null || weight < 0) errors.weight_grams = 'وزن محصول باید عدد صحیح مثبت (گرم) باشد.';
   }
 
+  if (values.packaging.trim().length > 120) {
+    errors.packaging = 'شرح بسته‌بندی نباید بیشتر از ۱۲۰ کاراکتر باشد.';
+  }
+
+  const flavorLines = values.flavors
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (flavorLines.some((line) => line.length > 100)) {
+    errors.flavors = 'طول هر طعم نباید بیشتر از ۱۰۰ کاراکتر باشد.';
+  }
+
   const imageUrl = values.image_url.trim();
   if (imageUrl && !/^https?:\/\/.+/i.test(imageUrl) && !/^\/.+/.test(imageUrl) && !/^data:image\//i.test(imageUrl)) {
     errors.image_url = 'آدرس تصویر باید با http(s) یا یک مسیر نسبی مانند /media/ یا /uploads/ شروع شود.';
@@ -244,6 +258,12 @@ function normalizeInput(): ProductSaveInput {
     low_stock_threshold: String(toInt(values.low_stock_threshold) ?? 0),
     category: values.category.trim(),
     weight_grams: values.weight_grams.trim() ? String(toInt(values.weight_grams) ?? 0) : '',
+    packaging: values.packaging.trim(),
+    flavors: values.flavors
+      .split(/\r?\n/)
+      .map((line) => line.replace(/\s+/g, ' ').trim())
+      .filter((line, index, list) => line.length > 0 && list.indexOf(line) === index)
+      .join('\n'),
     is_active: values.is_active,
     image_url: values.image_url.trim(),
   };
@@ -421,7 +441,7 @@ function back() {
                 type="text"
                 class="adm-input"
                 :class="{ 'is-invalid': fieldErrors.name }"
-                placeholder="مثلاً: چیپس سیب‌زمینی نمکی"
+                placeholder="مثلاً: پفک بانی پف"
                 maxlength="120"
                 :disabled="saving"
               />
@@ -438,7 +458,7 @@ function back() {
                 list="product-categories"
                 class="adm-input"
                 :class="{ 'is-invalid': fieldErrors.category }"
-                placeholder="مثلاً: تنقلات"
+                placeholder="مثلاً: پفک و اسنک"
                 maxlength="80"
                 :disabled="saving"
               />
@@ -464,6 +484,37 @@ function back() {
               />
               <p v-if="fieldErrors.weight_grams" class="adm-error"><AlertCircle :size="14" class="mt-1 shrink-0" />{{ fieldErrors.weight_grams }}</p>
               <p v-else class="adm-hint">اختیاری؛ روی بسته‌بندی و کارت محصول نمایش داده می‌شود.</p>
+            </div>
+
+            <div>
+              <label class="adm-label" for="p-packaging">نوع بسته‌بندی</label>
+              <input
+                id="p-packaging"
+                v-model="values.packaging"
+                type="text"
+                class="adm-input"
+                :class="{ 'is-invalid': fieldErrors.packaging }"
+                placeholder="مثلاً: کیسه دو کیلویی"
+                maxlength="120"
+                :disabled="saving"
+              />
+              <p v-if="fieldErrors.packaging" class="adm-error"><AlertCircle :size="14" class="mt-1 shrink-0" />{{ fieldErrors.packaging }}</p>
+              <p v-else class="adm-hint">روی کارت محصول، مودال خرید و صفحهٔ محصول نمایش داده می‌شود.</p>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="adm-label" for="p-flavors">طعم‌ها (هر طعم در یک خط)</label>
+              <textarea
+                id="p-flavors"
+                v-model="values.flavors"
+                class="adm-textarea"
+                :class="{ 'is-invalid': fieldErrors.flavors }"
+                placeholder="مثلاً:&#10;پنیری&#10;کچاپ"
+                rows="3"
+                :disabled="saving"
+              ></textarea>
+              <p v-if="fieldErrors.flavors" class="adm-error"><AlertCircle :size="14" class="mt-1 shrink-0" />{{ fieldErrors.flavors }}</p>
+              <p v-else class="adm-hint">اگر خالی بماند، محصول بدون انتخاب طعم به سبد اضافه می‌شود.</p>
             </div>
 
             <div class="sm:col-span-2">
@@ -721,6 +772,7 @@ function back() {
                 <p class="mt-1 text-[11px] text-ink-500">
                   {{ values.category.trim() || 'بدون دسته‌بندی' }}
                   <template v-if="previewWeight"> • {{ faNumber(previewWeight) }} گرم</template>
+                  <template v-if="values.packaging.trim()"> • {{ values.packaging.trim() }}</template>
                 </p>
               </div>
               <span

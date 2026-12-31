@@ -34,6 +34,7 @@ import type {
   User,
 } from '../types';
 import { faNumber, toman } from '../lib/format';
+import { cartLineKey } from '../lib/cart';
 import { trackAddToCart, trackBeginCheckout, trackSelectItem, trackEvent } from '../lib/analytics';
 
 const CART_STORAGE_KEY = 'snack-shop:cart:v1';
@@ -66,9 +67,16 @@ function loadStoredCart(): CartLine[] {
           typeof line === 'object' &&
           Number.isInteger((line as CartLine).productId) &&
           Number.isInteger((line as CartLine).quantity) &&
-          (line as CartLine).quantity > 0,
+          (line as CartLine).quantity > 0 &&
+          ((line as CartLine).flavor === null ||
+            (line as CartLine).flavor === undefined ||
+            typeof (line as CartLine).flavor === 'string'),
       )
-      .map((line) => ({ productId: line.productId, quantity: line.quantity }));
+      .map((line) => ({
+        productId: line.productId,
+        flavor: typeof line.flavor === 'string' && line.flavor ? line.flavor : null,
+        quantity: line.quantity,
+      }));
   } catch {
     return [];
   }
@@ -188,7 +196,9 @@ export const useShopStore = defineStore('shop', () => {
       if (!product) return [];
       return [
         {
+          key: cartLineKey(line.productId, line.flavor),
           product,
+          flavor: line.flavor,
           quantity: line.quantity,
           unitPrice: product.effective_price,
           lineTotal: product.effective_price * line.quantity,
@@ -234,6 +244,7 @@ export const useShopStore = defineStore('shop', () => {
       items: (order.items ?? []).map((item) => ({
         productId: item.product_id ?? 0,
         name: item.name,
+        flavor: item.flavor ?? null,
         quantity: item.quantity,
         unitPrice: item.unit_price,
         lineTotal: item.line_total,
@@ -292,8 +303,12 @@ export const useShopStore = defineStore('shop', () => {
       accountOpen.value,
   );
 
-  function quantityInCart(productId: number): number {
-    return cart.value.find((line) => line.productId === productId)?.quantity ?? 0;
+  function quantityInCart(productId: number, flavor?: string | null): number {
+    if (flavor !== undefined) {
+      const key = cartLineKey(productId, flavor);
+      return cart.value.find((line) => cartLineKey(line.productId, line.flavor) === key)?.quantity ?? 0;
+    }
+    return cart.value.filter((line) => line.productId === productId).reduce((sum, line) => sum + line.quantity, 0);
   }
 
   function stockState(product: Product): 'in' | 'low' | 'out' {
@@ -374,6 +389,8 @@ export const useShopStore = defineStore('shop', () => {
   }
   function reconcileCart(list: Product[]) {
     let changed = false;
+    const seenPerProduct = new Map<number, number>();
+    const seenKeys = new Set<string>();
     const next: CartLine[] = [];
     for (const line of cart.value) {
       const product = list.find((p) => p.id === line.productId);
@@ -381,9 +398,27 @@ export const useShopStore = defineStore('shop', () => {
         changed = true;
         continue;
       }
-      const quantity = Math.min(line.quantity, product.stock);
-      if (quantity !== line.quantity) changed = true;
-      next.push({ productId: line.productId, quantity });
+      const flavors = product.flavors ?? [];
+      const flavor = flavors.length > 0 ? (line.flavor && flavors.includes(line.flavor) ? line.flavor : null) : null;
+      if (flavors.length > 0 && !flavor) {
+        changed = true;
+        continue;
+      }
+      const key = cartLineKey(line.productId, flavor);
+      if (seenKeys.has(key)) {
+        changed = true;
+        continue;
+      }
+      const already = seenPerProduct.get(line.productId) ?? 0;
+      const quantity = Math.min(line.quantity, Math.max(0, product.stock - already));
+      if (quantity <= 0) {
+        changed = true;
+        continue;
+      }
+      if (quantity !== line.quantity || flavor !== line.flavor) changed = true;
+      seenKeys.add(key);
+      seenPerProduct.set(line.productId, already + quantity);
+      next.push({ productId: line.productId, flavor, quantity });
     }
     if (changed) {
       const removed = next.length < cart.value.length;
@@ -391,7 +426,7 @@ export const useShopStore = defineStore('shop', () => {
       if (removed) {
         notify({
           title: 'سبد خرید به‌روزرسانی شد',
-          description: 'برخی از محصولات دیگر موجود نیستند و از سبد حذف شدند.',
+          description: 'برخی از محصولات یا طعم‌های انتخابی دیگر در دسترس نیستند و از سبد حذف شدند.',
           variant: 'info',
         });
       }
@@ -499,15 +534,34 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   /* --------------------------------- cart --------------------------------- */
-  function addItem(productId: number, quantity = 1) {
+  function normalizeFlavor(product: Product, flavor: string | null | undefined): string | null | undefined {
+    const flavors = product.flavors ?? [];
+    const cleaned = flavor?.trim() || null;
+    if (flavors.length === 0) return null;
+    if (!cleaned || !flavors.includes(cleaned)) return undefined;
+    return cleaned;
+  }
+
+  function addItem(productId: number, quantity = 1, flavor: string | null = null) {
     const product = products.value.find((p) => p.id === productId);
     if (!product) return;
     if (product.stock <= 0) {
       notify({ title: 'این محصول فعلاً ناموجود است', variant: 'warning' });
       return;
     }
-    const current = quantityInCart(productId);
-    if (current >= product.stock) {
+    const resolvedFlavor = normalizeFlavor(product, flavor);
+    if (resolvedFlavor === undefined) {
+      notify({
+        title: 'انتخاب طعم الزامی است',
+        description: `برای «${product.name}» یکی از طعم‌های موجود را انتخاب کن.`,
+        variant: 'warning',
+      });
+      return;
+    }
+    const currentTotal = quantityInCart(productId);
+    const key = cartLineKey(productId, resolvedFlavor);
+    const currentLine = cart.value.find((line) => cartLineKey(line.productId, line.flavor) === key)?.quantity ?? 0;
+    if (currentTotal >= product.stock) {
       notify({
         title: 'به سقف موجودی رسیدی',
         description: `از «${product.name}» فقط ${faNumber(product.stock)} عدد در انبار موجود است.`,
@@ -515,54 +569,72 @@ export const useShopStore = defineStore('shop', () => {
       });
       return;
     }
-    const next = Math.min(current + quantity, product.stock);
-    if (next < current + quantity) {
+    const nextLine = Math.min(currentLine + quantity, product.stock - (currentTotal - currentLine));
+    if (nextLine < currentLine + quantity) {
       notify({
         title: 'موجودی محدود است',
         description: `حداکثر ${faNumber(product.stock)} عدد از این محصول می‌توانی انتخاب کنی.`,
         variant: 'info',
       });
     }
-    if (current === 0) {
-      cart.value = [...cart.value, { productId, quantity: next }];
+    if (currentLine === 0) {
+      cart.value = [...cart.value, { productId, flavor: resolvedFlavor, quantity: nextLine }];
     } else {
-      cart.value = cart.value.map((line) => (line.productId === productId ? { ...line, quantity: next } : line));
+      cart.value = cart.value.map((line) =>
+        cartLineKey(line.productId, line.flavor) === key ? { ...line, quantity: nextLine } : line,
+      );
     }
+    const label = resolvedFlavor ? `«${product.name}» (${resolvedFlavor})` : `«${product.name}»`;
     notify({
-      title: `«${product.name}» به سبد خرید اضافه شد`,
+      title: `${label} به سبد خرید اضافه شد`,
       variant: 'success',
       action: { label: 'مشاهده سبد', onClick: () => openCart() },
     });
-    trackAddToCart(product, next - current);
+    trackAddToCart(product, nextLine - currentLine);
   }
 
-  function setQuantity(productId: number, quantity: number) {
+  function setQuantity(productId: number, quantity: number, flavor: string | null = null) {
     const product = products.value.find((p) => p.id === productId);
     if (!product) return;
+    const key = cartLineKey(productId, flavor);
+    const line = cart.value.find((item) => cartLineKey(item.productId, item.flavor) === key);
+    if (!line) return;
     if (quantity <= 0) {
-      removeItem(productId);
+      removeItem(productId, flavor);
       return;
     }
-    if (quantity > product.stock) {
+    const otherTotal = cart.value
+      .filter((item) => item.productId === productId && cartLineKey(item.productId, item.flavor) !== key)
+      .reduce((sum, item) => sum + item.quantity, 0);
+    const maxForLine = Math.max(0, product.stock - otherTotal);
+    if (quantity > maxForLine) {
       notify({
         title: 'به سقف موجودی رسیدی',
         description: `از «${product.name}» فقط ${faNumber(product.stock)} عدد موجود است.`,
         variant: 'warning',
       });
-      quantity = product.stock;
+      quantity = maxForLine;
     }
-    cart.value = cart.value.map((line) => (line.productId === productId ? { ...line, quantity } : line));
+    if (quantity <= 0) {
+      removeItem(productId, flavor);
+      return;
+    }
+    cart.value = cart.value.map((item) =>
+      cartLineKey(item.productId, item.flavor) === key ? { ...item, quantity } : item,
+    );
   }
 
-  function removeItem(productId: number) {
-    const line = cart.value.find((item) => item.productId === productId);
+  function removeItem(productId: number, flavor: string | null = null) {
+    const key = cartLineKey(productId, flavor);
+    const line = cart.value.find((item) => cartLineKey(item.productId, item.flavor) === key);
     if (!line) return;
     const product = products.value.find((p) => p.id === productId);
-    cart.value = cart.value.filter((item) => item.productId !== productId);
+    cart.value = cart.value.filter((item) => cartLineKey(item.productId, item.flavor) !== key);
+    const label = line.flavor ? `«${product?.name ?? 'محصول'}» (${line.flavor})` : `«${product?.name ?? 'محصول'}»`;
     notify({
-      title: `«${product?.name ?? 'محصول'}» از سبد حذف شد`,
+      title: `${label} از سبد حذف شد`,
       variant: 'info',
-      action: { label: 'بازگردانی', onClick: () => addItem(productId, line.quantity) },
+      action: { label: 'بازگردانی', onClick: () => addItem(productId, line.quantity, line.flavor) },
     });
   }
 
@@ -577,15 +649,20 @@ export const useShopStore = defineStore('shop', () => {
       description: `از «${product?.name ?? 'این محصول'}» فقط ${faNumber(available)} عدد در انبار موجود است.`,
       variant: 'warning',
     });
+    let remaining = Math.max(0, available);
     cart.value = cart.value.flatMap((line) => {
       if (line.productId !== productId) return [line];
-      if (available <= 0) return [];
-      return [{ ...line, quantity: Math.min(line.quantity, available) }];
+      if (remaining <= 0) return [];
+      const quantity = Math.min(line.quantity, remaining);
+      remaining -= quantity;
+      return [{ ...line, quantity }];
     });
   }
 
   /* --------------------------------- quote -------------------------------- */
-  const cartKey = computed(() => cart.value.map((line) => `${line.productId}:${line.quantity}`).join(','));
+  const cartKey = computed(() =>
+    cart.value.map((line) => `${cartLineKey(line.productId, line.flavor)}:${line.quantity}`).join(','),
+  );
 
   let quoteTimer: number | undefined;
   let quoteSeq = 0;
@@ -607,7 +684,11 @@ export const useShopStore = defineStore('shop', () => {
       quoteTimer = window.setTimeout(async () => {
         try {
           const result = await fetchQuote(
-            cart.value.map((line) => ({ product_id: line.productId, quantity: line.quantity })),
+            cart.value.map((line) => ({
+              product_id: line.productId,
+              flavor: line.flavor,
+              quantity: line.quantity,
+            })),
           );
           if (seq !== quoteSeq) return;
           quote.value = result;
@@ -714,6 +795,7 @@ export const useShopStore = defineStore('shop', () => {
         {
           productId: product.id,
           name: product.name,
+          flavor: line.flavor ?? null,
           quantity: line.quantity,
           unitPrice: unit,
           lineTotal: unit * line.quantity,

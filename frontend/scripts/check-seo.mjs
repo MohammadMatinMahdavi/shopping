@@ -5,15 +5,15 @@
  */
 const base = (process.argv[2] || process.env.SEO_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
 
-// Category slugs are derived from the live database category names (see app/lib/urls.ts).
-const CATEGORY = encodeURIComponent('چیپس');
+// Category slugs are spaces-to-hyphens of the live database category names (see app/lib/urls.ts).
+const CATEGORY = encodeURIComponent('چیپس-و-سیب‌زمینی');
 const cases = [
   { path: '/', kind: 'html', expect: 200, robots: 'index, follow', canonical: '/' },
   { path: '/products', kind: 'html', expect: 200, robots: 'index, follow', canonical: '/products' },
-  { path: '/products/chips-salt', kind: 'html', expect: 200, robots: 'index, follow', canonical: '/products/chips-salt' },
-  { path: '/products/chips-vinegar', kind: 'html', expect: 200, robots: 'index, follow', canonical: '/products/chips-vinegar' },
-  { path: '/products/1', expect: 301, location: '/products/chips-salt' },
-  { path: '/products/chips-salt/', expect: 301, location: '/products/chips-salt' },
+  { path: '/products/bani-pof-cheese-puffs', kind: 'html', expect: 200, robots: 'index, follow', canonical: '/products/bani-pof-cheese-puffs' },
+  { path: '/products/choco-stick', kind: 'html', expect: 200, robots: 'index, follow', canonical: '/products/choco-stick' },
+  { path: '/products/1', expect: 301, location: '/products/bani-pof-cheese-puffs' },
+  { path: '/products/bani-pof-cheese-puffs/', expect: 301, location: '/products/bani-pof-cheese-puffs' },
   { path: '/products/does-not-exist', expect: 404 },
   { path: '/categories', kind: 'html', expect: 200, robots: 'index, follow', canonical: '/categories' },
   { path: `/categories/${CATEGORY}`, kind: 'html', expect: 200, robots: 'index, follow', canonical: `/categories/${CATEGORY}` },
@@ -105,7 +105,7 @@ for (const test of cases) {
 
   if (test.path === '/sitemap-products.xml') {
     const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => decode(m[1]));
-    check('sitemap has 12 product URLs', locs.length === 12, `count=${locs.length}`);
+    check('sitemap has 24 product URLs', locs.length === 24, `count=${locs.length}`);
     check('all product URLs are absolute & unique', new Set(locs).size === locs.length && locs.every((l) => /^https?:\/\//.test(l)));
   }
   if (test.path === '/sitemap.xml') {

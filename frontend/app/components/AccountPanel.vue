@@ -206,7 +206,9 @@ const toneClass: Record<ReturnType<typeof paymentTone>, string> = {
 
 function itemsSummary(order: SavedOrder): string {
   if (order.items.length === 0) return 'اقلام سفارش';
-  const names = order.items.slice(0, 2).map((item) => `${item.name} ×${faNumber(item.quantity)}`);
+  const names = order.items
+    .slice(0, 2)
+    .map((item) => `${item.name}${item.flavor ? ` (${item.flavor})` : ''} ×${faNumber(item.quantity)}`);
   const rest = order.items.length - 2;
   return rest > 0 ? `${names.join('، ')} و ${faNumber(rest)} قلم دیگر` : names.join('، ');
 }
@@ -571,7 +573,7 @@ const trackedTheme = computed<StatusTheme>(() =>
                   <div class="flex -space-x-2 space-x-reverse">
                     <span
                       v-for="item in order.items.slice(0, 3)"
-                      :key="`${item.productId}-${item.name}`"
+                      :key="`${item.productId}-${item.name}-${item.flavor ?? ''}`"
                       class="grid h-10 w-10 place-items-center overflow-hidden rounded-xl border-2 border-white bg-cream-200 text-[9px] font-bold text-ink-500"
                     >
                       <ProductVisual

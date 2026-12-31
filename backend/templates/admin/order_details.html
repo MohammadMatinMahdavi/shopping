@@ -29,6 +29,7 @@
       <thead>
         <tr>
           <th>محصول</th>
+          <th>طعم</th>
           <th>تعداد</th>
           <th>قیمت پایه واحد (تومان)</th>
           <th>تخفیف (٪)</th>
@@ -40,6 +41,7 @@
         {% for item in items %}
         <tr>
           <td>{{ item.product_name }} (#{{ item.product_id }})</td>
+          <td>{{ item.flavor or '—' }}</td>
           <td>{{ item.quantity }}</td>
           <td>{{ "{:,}".format(item.base_unit_price) if item.base_unit_price is not none else '—' }}</td>
           <td>{{ item.discount_percent }}</td>
@@ -47,7 +49,7 @@
           <td>{{ "{:,}".format(item.line_total) if item.line_total is not none else '—' }}</td>
         </tr>
         {% else %}
-        <tr><td colspan="6">ردیفی ثبت نشده است.</td></tr>
+        <tr><td colspan="7">ردیفی ثبت نشده است.</td></tr>
         {% endfor %}
       </tbody>
     </table>

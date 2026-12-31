@@ -36,7 +36,16 @@ export interface AdminProduct {
   lowStockThreshold: number;
   category: string | null;
   weightGrams: number | null;
+  packaging: string | null;
+  flavors: string[];
   isActive: boolean;
+}
+
+function parseFlavorList(raw: string): string[] {
+  return raw
+    .split(/[\n,،]+/)
+    .map((item) => item.replace(/\s+/g, ' ').trim())
+    .filter((item, index, list) => item.length > 0 && list.indexOf(item) === index);
 }
 
 export interface AdminOrder {
@@ -85,6 +94,7 @@ export interface AdminSettings {
 export interface AdminOrderItem {
   productId: number | null;
   productName: string;
+  flavor: string | null;
   quantity: number;
   baseUnitPrice: number | null;
   discountPercent: number;
@@ -132,6 +142,8 @@ export interface ProductFormValues {
   low_stock_threshold: string;
   category: string;
   weight_grams: string;
+  packaging: string;
+  flavors: string;
   is_active: boolean;
   image_url: string;
 }
@@ -472,6 +484,8 @@ export async function adminFetchProducts(): Promise<AdminProduct[]> {
       lowStockThreshold: intFrom(row.low_stock_threshold) ?? 0,
       category: nullIfDash(row.category ?? ''),
       weightGrams: intFrom(row.weight_grams),
+      packaging: nullIfDash(row.packaging ?? ''),
+      flavors: parseFlavorList(row.flavors ?? ''),
       isActive: row.is_active === 'true',
     });
   }
@@ -490,6 +504,8 @@ function parseProductForm(doc: Document): ProductFormData {
       low_stock_threshold: fieldValue(doc, 'low_stock_threshold'),
       category: fieldValue(doc, 'category'),
       weight_grams: fieldValue(doc, 'weight_grams'),
+      packaging: fieldValue(doc, 'packaging'),
+      flavors: textareaValue(doc, 'flavors'),
       is_active: !!doc.querySelector<HTMLInputElement>('input[name="is_active"]')?.checked,
       image_url: fieldValue(doc, 'image_url'),
     },
@@ -528,6 +544,8 @@ export async function adminSaveProduct(
     fd.append('low_stock_threshold', input.low_stock_threshold);
     fd.append('category', input.category);
     fd.append('weight_grams', input.weight_grams);
+    fd.append('packaging', input.packaging);
+    fd.append('flavors', input.flavors);
     fd.append('image_url', input.image_url);
     if (input.is_active) fd.append('is_active', 'y');
     if (upload) fd.append('image_upload', upload, upload.name);
@@ -643,19 +661,22 @@ function parseOrderDetails(doc: Document): AdminOrderDetails {
     const headers = Array.from(table.querySelectorAll('thead th')).map((th) => clean(th.textContent));
     const bodyRows = Array.from(table.querySelectorAll('tbody tr'));
     if (headers.some((header) => header.includes('قیمت پایه واحد'))) {
+      const hasFlavorColumn = headers.some((header) => header === 'طعم' || header.includes('طعم'));
       for (const tr of bodyRows) {
         const cells = Array.from(tr.querySelectorAll('td')).map((td) => clean(td.textContent));
         if (cells.length < 6) continue;
         const nameCell = cells[0] ?? '';
         const match = /^(.*?)\s*\(#(\d+)\)\s*$/.exec(nameCell);
+        const offset = hasFlavorColumn ? 1 : 0;
         items.push({
           productName: match?.[1] ?? nameCell,
           productId: match?.[2] ? Number(match[2]) : null,
-          quantity: intFrom(cells[1] ?? '') ?? 0,
-          baseUnitPrice: intFrom(cells[2] ?? ''),
-          discountPercent: intFrom(cells[3] ?? '') ?? 0,
-          unitPrice: intFrom(cells[4] ?? ''),
-          lineTotal: intFrom(cells[5] ?? ''),
+          flavor: hasFlavorColumn ? nullIfDash(cells[1] ?? '') : null,
+          quantity: intFrom(cells[1 + offset] ?? '') ?? 0,
+          baseUnitPrice: intFrom(cells[2 + offset] ?? ''),
+          discountPercent: intFrom(cells[3 + offset] ?? '') ?? 0,
+          unitPrice: intFrom(cells[4 + offset] ?? ''),
+          lineTotal: intFrom(cells[5 + offset] ?? ''),
         });
       }
     } else if (headers.some((header) => header.includes('Authority'))) {

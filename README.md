@@ -1,10 +1,10 @@
 # پخش پرویز نیا 🍟
 
-فروشگاه آنلاین تنقلات و خوراکی‌های خاص با **Nuxt 4 (SSR) + Vue 3 + TypeScript + Tailwind CSS v4 + Pinia** در فرانت‌اند و **Flask + SQLAlchemy + SQLite + Flask-Admin** در بک‌اند.
+فروشگاه آنلاین خوراکی و اسنک با **Nuxt 4 (SSR) + Vue 3 + TypeScript + Tailwind CSS v4 + Pinia** در فرانت‌اند و **Flask + SQLAlchemy + SQLite + Flask-Admin** در بک‌اند.
 
 ```
 snack-shop/
-├─ backend/    ← API فروشگاه (Flask) روی پورت 5000 (کد بک‌اند بدون تغییر)
+├─ backend/    ← API فروشگاه (Flask) روی پورت 5000
 ├─ frontend/   ← فروشگاه (Nuxt 4 SSR) روی پورت 3000
 │  ├─ app/       ← صفحات، لایه‌ها، کامپوننت‌ها، استورهای Pinia، کامپوزبل‌های SEO
 │  ├─ server/    ← مسیرهای Nitro برای sitemap، robots.txt و فید Google Merchant

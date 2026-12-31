@@ -128,15 +128,17 @@ SHOP_SECRET_KEY="$(./.venv312/bin/python -c 'import secrets; print(secrets.token
   "products": [
     {
       "id": 1,
-      "name": "چیپس نمکی",
+      "name": "پفک بانی پف",
       "description": "توضیح محصول",
-      "price": 80000,
-      "discount_percent": 15,
-      "effective_price": 68000,
-      "stock": 12,
-      "category": "چیپس",
-      "weight_grams": 100,
-      "image_url": "/uploads/products/0123456789abcdef0123456789abcdef.png"
+      "price": 440000,
+      "discount_percent": 0,
+      "effective_price": 440000,
+      "stock": 25,
+      "category": "پفک و اسنک",
+      "weight_grams": 2000,
+      "packaging": "کیسه دو کیلویی",
+      "flavors": ["پنیری"],
+      "image_url": "/media/products/bani-pof-cheese-puffs.webp"
     }
   ]
 }
@@ -146,6 +148,8 @@ SHOP_SECRET_KEY="$(./.venv312/bin/python -c 'import secrets; print(secrets.token
 - `discount_percent`: عدد صحیح ۰ تا ۱۰۰.
 - `effective_price`: قیمت مؤثر پس از تخفیف با تابع مشترک سرور و گرد کردن به نزدیک‌ترین تومان (نیم‌تومان رو به بالا): `(price * (100 - discount_percent) + 50) // 100`؛ مثلاً ۸۰٬۰۰۰ با ۱۵٪ تخفیف می‌شود ۶۸٬۰۰۰.
 - `description` و فیلدهای قبلی (`id`، `name`، `stock`، `category`، `weight_grams`، `image_url`) حفظ شده‌اند.
+- `packaging`: شرح بسته‌بندی (مثلاً «کیسه دو کیلویی») یا `null`.
+- `flavors`: آرایهٔ طعم‌های قابل انتخاب؛ اگر خالی باشد محصول بدون انتخاب طعم به سبد اضافه می‌شود.
 
 ### تنظیمات عمومی فروشگاه
 
@@ -172,31 +176,34 @@ SHOP_SECRET_KEY="$(./.venv312/bin/python -c 'import secrets; print(secrets.token
 ```json
 {
   "items": [
-    {"product_id": 1, "quantity": 2}
+    {"product_id": 1, "quantity": 2, "flavor": "پنیری"}
   ]
 }
 ```
 
-نمونهٔ پاسخ برای محصول ۸۰٬۰۰۰ تومانی با ۱۵٪ تخفیف و هزینهٔ ارسال ۳۰٬۰۰۰ تومان:
+برای محصولاتی که طعم دارند، فیلد `flavor` الزامی است و باید دقیقاً یکی از مقادیر `flavors` همان محصول باشد؛ وگرنه پاسخ `400` با `field: "flavor"` و `product_id` برمی‌گردد. محصولات بدون طعم نیازی به `flavor` ندارند. خطوط سبد بر اساس ترکیب `(product_id, flavor)` تجمیع می‌شوند.
+
+نمونهٔ پاسخ (با هزینهٔ ارسال ۳۰٬۰۰۰ تومان):
 
 ```json
 {
   "items": [
     {
       "product_id": 1,
-      "name": "چیپس نمکی",
+      "name": "پفک بانی پف",
       "quantity": 2,
-      "base_unit_price": 80000,
-      "discount_percent": 15,
-      "unit_price": 68000,
-      "line_total": 136000
+      "flavor": "پنیری",
+      "base_unit_price": 440000,
+      "discount_percent": 0,
+      "unit_price": 440000,
+      "line_total": 880000
     }
   ],
-  "subtotal": 136000,
-  "discount_total": 24000,
+  "subtotal": 880000,
+  "discount_total": 0,
   "shipping_fee": 30000,
   "min_order_amount": 0,
-  "total": 166000
+  "total": 910000
 }
 ```
 
@@ -225,7 +232,7 @@ SHOP_SECRET_KEY="$(./.venv312/bin/python -c 'import secrets; print(secrets.token
 ```json
 {
   "items": [
-    {"product_id": 1, "quantity": 2}
+    {"product_id": 1, "quantity": 2, "flavor": "پنیری"}
   ],
   "recipient_name": "مشتری آزمایشی",
   "recipient_phone": "09000000000",
@@ -242,10 +249,10 @@ SHOP_SECRET_KEY="$(./.venv312/bin/python -c 'import secrets; print(secrets.token
   "order_id": 3,
   "status": "pending",
   "shipping_status": "unfulfilled",
-  "subtotal": 136000,
-  "discount_total": 24000,
+  "subtotal": 880000,
+  "discount_total": 0,
   "shipping_fee": 30000,
-  "total": 166000
+  "total": 910000
 }
 ```
 

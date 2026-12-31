@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ArrowLeft, BadgeCheck, LayoutGrid, Plus, Sparkles } from 'lucide-vue-next';
+import { ArrowLeft, BadgeCheck, Eye, LayoutGrid, Sparkles } from 'lucide-vue-next';
 import ProductVisual from './ProductVisual.vue';
 import { useShopStore } from '../stores/shop';
 import { getImageSlug } from '../data/catalog';
@@ -9,11 +9,15 @@ import { scrollToId } from '../lib/scroll';
 
 const shop = useShopStore();
 
-const nutsProduct = computed(() => shop.products.find((p) => getImageSlug(p.image_url) === 'mixed-nuts') ?? null);
-const chocProduct = computed(() => shop.products.find((p) => getImageSlug(p.image_url) === 'dark-chocolate') ?? null);
+const puffsProduct = computed(
+  () => shop.products.find((p) => getImageSlug(p.image_url) === 'bani-pof-cheese-puffs') ?? shop.products[0] ?? null,
+);
+const chocProduct = computed(
+  () => shop.products.find((p) => getImageSlug(p.image_url) === 'choco-stick') ?? shop.products[1] ?? null,
+);
 
-const productCount = computed(() => shop.products.length || 12);
-const categoryCount = computed(() => shop.categories.length || 3);
+const productCount = computed(() => shop.products.length || 24);
+const categoryCount = computed(() => shop.categories.length || 4);
 const packagingFee = computed(() => shop.packagingFee || 0);
 </script>
 
@@ -37,7 +41,7 @@ const packagingFee = computed(() => shop.packagingFee || 0);
           <span class="grid h-8 w-8 place-items-center rounded-full bg-brand-500 text-white shadow-glow">
             <Sparkles :size="16" />
           </span>
-          <span class="text-[12.5px] font-semibold text-cream-100/90 sm:text-sm">فروشگاه آنلاین تنقلات و خوراکی‌های خاص</span>
+          <span class="text-[12.5px] font-semibold text-cream-100/90 sm:text-sm">فروشگاه آنلاین چیپس، پفک، شکلات و غلات صبحانه</span>
           <span class="h-2 w-2 rounded-full bg-brand-400"></span>
         </div>
 
@@ -67,7 +71,7 @@ const packagingFee = computed(() => shop.packagingFee || 0);
         </h1>
 
         <p class="mx-auto mt-6 max-w-xl text-base leading-8 text-cream-100/75 sm:text-[19px] sm:leading-9 lg:mx-0">
-          از چیپس‌های ترد و شکلات‌های اصیل تا آجیل تازه و نوشیدنی‌های خنک؛ هر چی دوست داری همین‌جاست. سفارشت رو ثبت کن،
+          از چیپس‌های ترد و پفک‌های خوش‌طعم تا شکلات‌های اصیل و غلات صبحانه؛ هر چی دوست داری همین‌جاست. سفارشت رو ثبت کن،
           ارسال رایگانه و خیلی زود تحویلش می‌گیری.
         </p>
 
@@ -97,13 +101,13 @@ const packagingFee = computed(() => shop.packagingFee || 0);
         <!-- live stats from the API (static, no count-up animation) -->
         <dl class="mx-auto mt-10 grid max-w-lg grid-cols-3 gap-2.5 sm:gap-3 lg:mx-0">
           <div class="hero-chip rounded-2xl border border-white/10 bg-white/[.06] px-3 py-3.5 text-center backdrop-blur lg:text-start">
-            <dt class="order-2 mt-1 block text-[11px] font-medium text-cream-100/60 sm:text-xs">تنقلات دست‌چین</dt>
+            <dt class="order-2 mt-1 block text-[11px] font-medium text-cream-100/60 sm:text-xs">محصول اورجینال</dt>
             <dd class="order-1 text-2xl font-extrabold tabular-nums text-cream-50">
               {{ faNumber(productCount) }}<span class="text-brand-400">+</span>
             </dd>
           </div>
           <div class="hero-chip rounded-2xl border border-white/10 bg-white/[.06] px-3 py-3.5 text-center backdrop-blur lg:text-start">
-            <dt class="order-2 mt-1 block text-[11px] font-medium text-cream-100/60 sm:text-xs">دسته‌بندی متنوع</dt>
+            <dt class="order-2 mt-1 block text-[11px] font-medium text-cream-100/60 sm:text-xs">گروه محصولی</dt>
             <dd class="order-1 text-2xl font-extrabold tabular-nums text-cream-50">
               {{ faNumber(categoryCount) }}<span class="text-brand-400">+</span>
             </dd>
@@ -129,7 +133,7 @@ const packagingFee = computed(() => shop.packagingFee || 0);
           <div class="hero-avatar animate-float absolute inset-5 overflow-hidden rounded-full shadow-[0_44px_70px_-32px_rgba(0,0,0,.7)] ring-[5px] ring-white/25">
             <img
               :src="'/media/brand/badge.jpg'"
-              alt="پخش پرویز نیا؛ پخش تخصصی تنقلات فله در ایران"
+              alt="پخش پرویز نیا؛ پخش تخصصی چیپس، پفک، شکلات و غلات صبحانه در ایران"
               width="1254"
               height="1254"
               loading="eager"
@@ -155,47 +159,50 @@ const packagingFee = computed(() => shop.packagingFee || 0);
           </span>
           <span class="flex flex-col leading-tight">
             <span class="text-[12.5px] font-extrabold text-cream-50">کیفیت تضمینی</span>
-            <span class="text-[10.5px] text-cream-100/60">تازه و دست‌چین‌شده</span>
+            <span class="text-[10.5px] text-cream-100/60">اصل و اورجینال</span>
           </span>
         </div>
 
-        <!-- nuts product card -->
+        <!-- featured product card -->
         <button
-          v-if="nutsProduct"
+          v-if="puffsProduct"
           type="button"
           class="hero-card absolute start-0 top-0 z-20 flex items-center gap-3 rounded-[24px] border border-white/10 bg-ink-800/95 p-2.5 pe-4 text-start shadow-lift backdrop-blur transition-transform duration-300 hover:scale-[1.03] sm:start-2 sm:top-2"
-          :aria-label="`مشاهده سریع ${nutsProduct.name}`"
-          @click="shop.openQuickView(nutsProduct.id)"
+          :aria-label="`مشاهده سریع ${puffsProduct.name}`"
+          @click="shop.openQuickView(puffsProduct.id)"
         >
-          <span class="grid h-[64px] w-[64px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#E4F0E2] to-[#C4DDC5] sm:h-[72px] sm:w-[72px]">
+          <span class="grid h-[64px] w-[64px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#FFF1DC] to-[#FFD6A4] sm:h-[72px] sm:w-[72px]">
             <ProductVisual
-              :image-url="nutsProduct.image_url"
-              :name="nutsProduct.name"
-              :weight="nutsProduct.weight_grams"
+              :image-url="puffsProduct.image_url"
+              :name="puffsProduct.name"
+              :weight="puffsProduct.weight_grams"
               class="h-full w-full"
             />
           </span>
           <span class="flex flex-col">
-            <span class="text-[13px] font-extrabold text-cream-50">{{ nutsProduct.name }}</span>
+            <span class="text-[13px] font-extrabold text-cream-50">{{ puffsProduct.name }}</span>
             <span class="mt-0.5 flex items-center gap-1.5 text-[11px] text-cream-100/65">
-              {{ faNumber(nutsProduct.effective_price) }} تومان
-              <span v-if="nutsProduct.discount_percent > 0" class="font-bold text-berry-400">
-                {{ faNumber(nutsProduct.discount_percent) }}٪
+              {{ faNumber(puffsProduct.effective_price) }} تومان
+              <span v-if="puffsProduct.discount_percent > 0" class="font-bold text-berry-400">
+                {{ faNumber(puffsProduct.discount_percent) }}٪
               </span>
             </span>
             <span class="mt-1.5 inline-flex w-fit items-center gap-1.5 rounded-full bg-leaf-500/20 px-2 py-0.5 text-[10px] font-bold text-leaf-200">
               <span class="h-1.5 w-1.5 rounded-full bg-leaf-500"></span>
-              موجود
+              {{ puffsProduct.packaging ?? 'موجود' }}
             </span>
           </span>
         </button>
 
-        <!-- chocolate deal card -->
-        <div
+        <!-- chocolate deal card (opens the details sheet so a flavor can be picked) -->
+        <button
           v-if="chocProduct"
-          class="hero-card absolute bottom-1 end-0 z-20 flex items-center gap-3 rounded-[24px] border border-white/10 bg-ink-950/95 p-2.5 pe-4 text-cream-50 shadow-lift sm:end-2"
+          type="button"
+          class="hero-card absolute bottom-1 end-0 z-20 flex items-center gap-3 rounded-[24px] border border-white/10 bg-ink-950/95 p-2.5 pe-3 text-start text-cream-50 shadow-lift sm:end-2"
+          :aria-label="`مشاهده سریع ${chocProduct.name}`"
+          @click="shop.openQuickView(chocProduct.id)"
         >
-          <span class="grid h-[64px] w-[64px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#F2E6DC] to-[#DFC8B6]">
+          <span class="grid h-[64px] w-[64px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#F7E9E4] to-[#E5C3B3]">
             <ProductVisual
               :image-url="chocProduct.image_url"
               :name="chocProduct.name"
@@ -213,16 +220,13 @@ const packagingFee = computed(() => shop.packagingFee || 0);
               </span>
             </span>
           </span>
-          <button
-            type="button"
-            class="ms-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-500 text-white shadow-glow transition hover:bg-brand-600 active:scale-90 disabled:opacity-40"
-            :disabled="chocProduct.stock <= 0"
-            aria-label="افزودن شکلات تلخ به سبد خرید"
-            @click="shop.addItem(chocProduct.id)"
+          <span
+            class="ms-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-500 text-white shadow-glow transition"
+            aria-hidden="true"
           >
-            <Plus :size="18" :stroke-width="2.6" />
-          </button>
-        </div>
+            <Eye :size="18" />
+          </span>
+        </button>
 
         <!-- sticker -->
         <div

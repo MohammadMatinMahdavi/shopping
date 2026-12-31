@@ -99,6 +99,13 @@ def effective_unit_price(price, discount_percent):
     return (price * (100 - discount_percent) + 50) // 100
 
 
+def parse_flavors(raw):
+    """Flavors are stored as one option per line (simple to edit in the admin)."""
+    if not raw:
+        return []
+    return [line.strip() for line in str(raw).splitlines() if line.strip()]
+
+
 def product_to_dict(product):
     return {
         "id": product.id,
@@ -112,6 +119,8 @@ def product_to_dict(product):
         "stock": product.stock,
         "category": product.category,
         "weight_grams": product.weight_grams,
+        "packaging": product.packaging,
+        "flavors": parse_flavors(product.flavors),
         "image_url": product.image_url,
     }
 
@@ -317,6 +326,8 @@ class Product(db.Model):
     )
     category = db.Column(db.String(50))
     weight_grams = db.Column(db.Integer)
+    packaging = db.Column(db.String(120), nullable=True)
+    flavors = db.Column(db.Text, nullable=True)
     image_url = db.Column(db.String(500))
 
 class User(db.Model):
@@ -390,6 +401,7 @@ class OrderItem(db.Model):
     order_id = db.Column(db.Integer, db.ForeignKey("orders.id"), nullable=False)
     product_id = db.Column(db.Integer, db.ForeignKey("product.id"), nullable=False)
     product_name = db.Column(db.String(100), nullable=False)
+    flavor = db.Column(db.String(100), nullable=True)
     quantity = db.Column(db.Integer, nullable=False)
     base_unit_price = db.Column(db.Integer, nullable=True)
     discount_percent = db.Column(
@@ -644,19 +656,35 @@ def calculate_cart(data):
         if type(quantity) is not int or quantity <= 0:
             return {"error": "تعداد باید عدد صحیح مثبت باشد"}, 400
 
-        quantities[product_id] = quantities.get(product_id, 0) + quantity
+        flavor = item.get("flavor")
+        if flavor is not None:
+            if not isinstance(flavor, str):
+                return {"error": "طعم انتخاب‌شده نامعتبر است"}, 400
+            flavor = " ".join(flavor.split())
+            if len(flavor) > 100:
+                return {"error": "نام طعم بیش از حد طولانی است"}, 400
+            flavor = flavor or None
 
+        key = (product_id, flavor)
+        quantities[key] = quantities.get(key, 0) + quantity
+
+    product_ids = {product_id for product_id, _ in quantities}
     products = db.session.scalars(
-        db.select(Product).where(Product.id.in_(quantities))
+        db.select(Product).where(Product.id.in_(product_ids))
     ).all()
     products_by_id = {product.id: product for product in products}
     settings = get_store_settings()
+
+    # Stock is tracked per product, so every flavor of the same product shares it.
+    totals_by_product = {}
+    for (product_id, _), quantity in quantities.items():
+        totals_by_product[product_id] = totals_by_product.get(product_id, 0) + quantity
 
     result = []
     subtotal = 0
     discount_total = 0
 
-    for product_id, quantity in quantities.items():
+    for (product_id, flavor), quantity in quantities.items():
         product = products_by_id.get(product_id)
         if product is None:
             return {"error": "محصول پیدا نشد", "product_id": product_id}, 404
@@ -671,12 +699,24 @@ def calculate_cart(data):
                 "product_id": product_id,
                 "available_stock": 0,
             }, 409
-        if quantity > product.stock:
+        total_quantity = totals_by_product[product_id]
+        if total_quantity > product.stock:
             return {
                 "error": "موجودی کافی نیست",
                 "product_id": product_id,
                 "available_stock": product.stock,
             }, 409
+
+        flavors = parse_flavors(product.flavors)
+        if flavors:
+            if not flavor or flavor not in flavors:
+                return {
+                    "error": "لطفاً یکی از طعم‌های موجود را انتخاب کنید",
+                    "field": "flavor",
+                    "product_id": product_id,
+                }, 400
+        else:
+            flavor = None
 
         try:
             unit_price = effective_unit_price(
@@ -696,6 +736,7 @@ def calculate_cart(data):
         result.append({
             "product_id": product.id,
             "name": product.name,
+            "flavor": flavor,
             "quantity": quantity,
             "base_unit_price": product.price,
             "discount_percent": product.discount_percent,
@@ -804,6 +845,7 @@ def list_my_orders():
             {
                 "product_id": item.product_id,
                 "name": item.product_name,
+                "flavor": item.flavor,
                 "quantity": item.quantity,
                 "unit_price": item.unit_price,
                 "line_total": item.line_total,
@@ -917,6 +959,7 @@ def create_order():
                 order_id=order.id,
                 product_id=item["product_id"],
                 product_name=item["name"],
+                flavor=item.get("flavor"),
                 quantity=item["quantity"],
                 base_unit_price=item["base_unit_price"],
                 discount_percent=item["discount_percent"],
@@ -1467,6 +1510,14 @@ class ProductAdminForm(AdminCSRFForm):
         ],
     )
     category = StringField("دسته‌بندی", validators=[Optional(), Length(max=50)])
+    packaging = StringField(
+        "نوع بسته‌بندی (مثلاً کیسه ۲ کیلویی یا کارتن ۵ کیلویی)",
+        validators=[Optional(), Length(max=120)],
+    )
+    flavors = TextAreaField(
+        "طعم‌ها (هر طعم در یک خط؛ خالی بگذارید اگر محصول طعم ندارد)",
+        validators=[Optional(), Length(max=2000)],
+    )
     weight_grams = IntegerField(
         "وزن (گرم)",
         validators=[
@@ -1618,6 +1669,8 @@ class ProductAdmin(AdminAccess, ModelView):
         "low_stock_threshold",
         "category",
         "weight_grams",
+        "packaging",
+        "flavors",
         "is_active",
     )
     column_labels = {
@@ -1630,6 +1683,8 @@ class ProductAdmin(AdminAccess, ModelView):
         "low_stock_threshold": "آستانهٔ کم‌موجودی",
         "category": "دسته‌بندی",
         "weight_grams": "وزن (گرم)",
+        "packaging": "بسته‌بندی",
+        "flavors": "طعم‌ها",
         "is_active": "فعال",
     }
     column_formatters = {
@@ -1656,6 +1711,15 @@ class ProductAdmin(AdminAccess, ModelView):
             model.category = model.category.strip() or None
         if model.description is not None:
             model.description = model.description.strip() or None
+        if model.packaging is not None:
+            model.packaging = " ".join(model.packaging.split()) or None
+        if model.flavors is not None:
+            cleaned = []
+            for line in str(model.flavors).splitlines():
+                value = " ".join(line.split())
+                if value and value not in cleaned:
+                    cleaned.append(value)
+            model.flavors = "\n".join(cleaned) or None
         if model.image_url is not None:
             model.image_url = model.image_url.strip() or None
         if model.discount_percent is None:
@@ -1842,6 +1906,7 @@ class OrderItemAdmin(AdminAccess, ModelView):
         "order_id",
         "product_id",
         "product_name",
+        "flavor",
         "quantity",
         "base_unit_price",
         "discount_percent",
@@ -1853,6 +1918,7 @@ class OrderItemAdmin(AdminAccess, ModelView):
         "order_id": "سفارش",
         "product_id": "محصول",
         "product_name": "نام محصول",
+        "flavor": "طعم",
         "quantity": "تعداد",
         "base_unit_price": "قیمت پایه واحد (تومان)",
         "discount_percent": "تخفیف (٪)",

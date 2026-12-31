@@ -5,83 +5,113 @@ export interface CatalogMeta {
   description: string;
 }
 
-/** Editorial copy that is not stored in the backend yet; keyed by the product image slug. */
+/** Editorial fallback copy keyed by the product image slug (the database is the source of truth). */
 export const CATALOG: Record<string, CatalogMeta> = {
-  'chips-salt': {
-    slug: 'chips-salt',
-    description:
-      'چیپس‌های نازک و ترد با طعم کلاسیک نمک دریایی؛ همان خوشمزگی اصیلی که برای هر دورهمی لازم است.',
+  'bani-pof-cheese-puffs': {
+    slug: 'bani-pof-cheese-puffs',
+    description: 'پفک پنیری ترد و خوش‌طعم بانی پف در بسته‌بندی دو کیلویی؛ انتخابی عالی برای دورهمی، پذیرایی و میان‌وعده.',
   },
-  'chips-vinegar': {
-    slug: 'chips-vinegar',
-    description:
-      'ترکیب هیجان‌انگیز سرکه و نمک دریایی روی چیپس‌های ترد؛ ترشی دلچسبی که تا ته بسته دست نگه می‌داری!',
+  'banipof-popcorn': {
+    slug: 'banipof-popcorn',
+    description: 'پفیلا یا پاپ‌کورن حجیم بانی پف در دو طعم کچاپ و پنیری؛ سبک، ترد و مناسب هر لحظه از روز.',
   },
-  'chips-paprika': {
-    slug: 'chips-paprika',
-    description: 'چیپس‌های ترد با ادویه‌های مخصوص و فلفل قرمز؛ برای کسانی که طعم‌های تند و آتشین را دوست دارند.',
+  'indian-puffs': {
+    slug: 'indian-puffs',
+    description: 'پفک هندی کلاسیک با بافت پفکی و طعم دلچسب؛ در کیسه دو کیلویی برای مصرف خانگی و فروشگاه‌ها.',
   },
-  'chips-cheese': {
-    slug: 'chips-cheese',
-    description: 'چیپس‌های خوش‌عطر با پودر پنیر چدار و طعمی ملایم و دلچسب؛ میان‌وعده‌ای محبوب برای تمام سنین.',
+  'ketchup-stick': {
+    slug: 'ketchup-stick',
+    description: 'استیک سیب‌زمینی بانی پف با طعم محبوب کچاپ؛ ترد، خوش‌رنگ و آماده برای دورهمی‌ها.',
   },
-  'cheese-puffs': {
-    slug: 'cheese-puffs',
-    description: 'پفک‌های حجیم و سبک با پودر پنیر واقعی؛ میان‌وعده‌ای که انگشت‌هایت را هم خوشحال می‌کند.',
+  'crunchy-snack': {
+    slug: 'crunchy-snack',
+    description: 'اسنک کرانچی بانی پف با بافت ترد و طعم‌های پنیری، کچاپ و فلفلی؛ در بسته‌بندی اقتصادی سه کیلویی.',
   },
-  'puffs-salt': {
-    slug: 'puffs-salt',
-    description: 'پفک‌های ترد و پفکی با طعم کلاسیک نمک؛ سبک، خوش‌خوراک و مناسب برای هر لحظه از روز.',
+  'colorful-snack': {
+    slug: 'colorful-snack',
+    description: 'اسنک رنگی المپیک با هشت طعم متنوع؛ از کچاپ و پنیری تا هالوپینو و باربیکیو، برای هر سلیقه‌ای.',
   },
-  'puffs-ketchup': {
-    slug: 'puffs-ketchup',
-    description: 'پفک‌های خوش‌رنگ با چاشنی گوجه‌فرنگی و طعمی ترش و شیرین؛ ترکیبی متفاوت و خوشمزه برای عاشقان کچاپ.',
+  'raw-pellet': {
+    slug: 'raw-pellet',
+    description: 'پلت خام لوله‌ای بانی پف در بسته‌بندی ده کیلویی؛ مناسب پفک خانگی و مصارف فروشگاهی.',
   },
-  'puffs-chili': {
-    slug: 'puffs-chili',
-    description: 'پفک‌های حجیم با ادویه‌های تند و فلفل قرمز؛ طعمی آتشین که تا آخرین ذره ادامه دارد.',
+  'traditional-chips': {
+    slug: 'traditional-chips',
+    description: 'چیپس سنتی نمکی با برش‌های نازک و بافت ترد؛ در کیسه پنج کیلویی، مناسب مصرف خانوادگی و فروشگاهی.',
   },
-  'dark-chocolate': {
-    slug: 'dark-chocolate',
-    description: 'شکلات تلخ ۷۰٪ با کاکائوی اصیل و طعمی عمیق و مخملی؛ انتخابی شیک برای لحظه‌های آرام.',
+  'oraman-chips': {
+    slug: 'oraman-chips',
+    description: 'چیپس اورامان در شش طعم جذاب؛ نمکی، کچاپ، پیاز جعفری، سرکه نمکی، ماست موسیر و فلفلی.',
   },
-  'milk-chocolate': {
-    slug: 'milk-chocolate',
-    description: 'شکلات شیری لطیف با مغز فندق کامل و برشته؛ ترکیبی که هیچ‌وقت از مد نمی‌افتد.',
+  'namnam-chips': {
+    slug: 'namnam-chips',
+    description: 'چیپس ۴۵۰ گرمی نام‌نام با کیفیت عالی و طعمی خوشمزه؛ عرضه در کارتن هشت عددی.',
   },
-  wafer: {
-    slug: 'wafer',
-    description: 'ویفرهای چندلایه و ترد با کرم شکلاتی فراوان؛ سبک، خوش‌عطر و مناسب برای هر ساعت از روز.',
+  'french-fries': {
+    slug: 'french-fries',
+    description: 'سیب‌زمینی خلال تازه و خوش‌رنگ؛ مناسب انواع خورشت، رستوران و فست‌فود، در بسته‌بندی پنج کیلویی.',
   },
-  'mixed-nuts': {
-    slug: 'mixed-nuts',
-    description: 'مخلوطی از بادام، پسته، بادام هندی و گردو با رست و نمک ملایم؛ انرژی طبیعی برای روزهای پرمشغله.',
+  'french-fries-900': {
+    slug: 'french-fries-900',
+    description: 'سیب‌زمینی خلال بسته‌بندی ۹۰۰ گرمی؛ مناسب رستوران‌ها، کترینگ‌ها و مصرف خانگی، عرضه در کارتن شش عددی.',
   },
-  peanuts: {
-    slug: 'peanuts',
-    description: 'بادام زمینی درشت و تازه، رست‌شده با نمک دریایی؛ کرانچی بی‌نظیر برای تماشای فیلم و دورهمی.',
+  'organic-puffs': {
+    slug: 'organic-puffs',
+    description: 'پفک ارگانیک پاور پاف در طعم‌های پنیری، کچاپ و پیاز جعفری؛ خوشمزه، ترد و باکیفیت در بسته پنج کیلویی.',
   },
-  'orange-soda': {
-    slug: 'orange-soda',
-    description: 'نوشابه گازدار خنک با عطر و طعم پرتقال؛ حباب‌هایی که حال آدم را خوب می‌کنند.',
+  'wooden-bugles': {
+    slug: 'wooden-bugles',
+    description: 'بیوگلز چوبی چوپی با هفت طعم جذاب؛ پیاز جعفری، کچاپ، پنیری، پنیر ناچو، باربیکیو، سرکه و فلفل.',
   },
-  'pomegranate-juice': {
-    slug: 'pomegranate-juice',
-    description: 'آب انار طبیعی و گرفته‌شده از انارهای رسیده با طعمی ترش و شیرین؛ سرشار از آنتی‌اکسیدان.',
+  'gaggle-bugles': {
+    slug: 'gaggle-bugles',
+    description: 'بیوگلز قهقهه چوپی با هشت طعم پرطرفدار؛ پنیری، استیکی، پیاز جعفری، سرکه، باربیکیو، کچاپ، پنیر ناچو و هالوپینو.',
   },
-  popcorn: {
-    slug: 'popcorn',
-    description: 'پاپ‌کورن تازه و پفکی با روکش کره و شکلات؛ شیرینی سبک و دلچسب برای شب‌های فیلم.',
+  'coated-peanuts': {
+    slug: 'coated-peanuts',
+    description: 'بادام زمینی روکش‌دار چوپی با ده طعم متنوع؛ از کچاپ و پیاز جعفری تا لیمویی، سس رنچ، پیتزایی و پنیری.',
   },
-  lavashak: {
-    slug: 'lavashak',
-    description: 'لواشک آلو با طعم اصیل خانگی، ترشی حساب‌شده و بافتی نرم؛ خاطره‌ای که با هر لقمه زنده می‌شود.',
+  'choco-stick': {
+    slug: 'choco-stick',
+    description: 'شوکو استیک ترد با مغز شکلاتی و چهار طعم نارگیل، شکلات، قهوه و توت‌فرنگی؛ در کارتن پنج کیلویی.',
+  },
+  'choco-pillow': {
+    slug: 'choco-pillow',
+    description: 'شوکو استیک بالشتی (شوکو پیلو) با چهار طعم پرتقال، نارگیل، توت‌فرنگی و شکلات؛ بسته‌بندی پنج کیلویی.',
+  },
+  'choco-pop': {
+    slug: 'choco-pop',
+    description: 'شوکو پاپ، ویفر ترد و خوشمزه با پنج طعم توت‌فرنگی، شکلاتی، موزی، نارگیلی و پرتقالی؛ در کارتن چهار کیلویی.',
+  },
+  'choco-roll': {
+    slug: 'choco-roll',
+    description: 'شوکو رول رونیز با شش طعم خوشمزه؛ نارگیلی، توت‌فرنگی، موزی، پرتقالی، فندقی و شکلاتی در کارتن پنج کیلویی.',
+  },
+  'colorful-cereal': {
+    slug: 'colorful-cereal',
+    description: 'غلات رنگی صبحانه با شکل‌های شاد و رنگ‌های جذاب؛ صبحانه‌ای پرانرژی و خوشمزه برای کودکان و بزرگ‌ترها.',
+  },
+  'sweet-wheat': {
+    slug: 'sweet-wheat',
+    description: 'شیرین گندمک سنتی با طعم نوستالژی و بافت ترد؛ در کیسه ده کیلویی مناسب پخش و فروشگاه‌ها.',
+  },
+  'bai-biscuits': {
+    slug: 'bai-biscuits',
+    description: 'بیسکویت‌های بای با طعم شکلات و فندق؛ ترد و خوش‌عطر، در کارتن سه کیلویی مناسب پذیرایی و فروشگاهی.',
+  },
+  'fruity-wafer': {
+    slug: 'fruity-wafer',
+    description: 'ویفر میوه‌ای میکادو پناه با پنج طعم موز، توت‌فرنگی، پرتقال، طالبی و کاکائو؛ در کارتن سه کیلویی.',
   },
 };
 
-export const UTILITY_HIGHLIGHTS = ['تازه و دست‌چین‌شده', 'بسته‌بندی بهداشتی', 'ارسال رایگان به سراسر کشور'];
+export const UTILITY_HIGHLIGHTS = [
+  'بسته‌بندی اصلی و بهداشتی',
+  'ارسال رایگان به سراسر کشور',
+  'پرداخت امن با زرین‌پال',
+];
 
-/** Extracts the art slug from image_url like «/media/products/chips-salt.svg». */
+/** Extracts the product slug from image_url like «/media/products/oraman-chips.webp». */
 export function getImageSlug(imageUrl: string | null | undefined): string | null {
   if (!imageUrl) return null;
   const match = /\/products\/([\w-]+)\.(?:svg|png|jpe?g|webp|avif)/i.exec(imageUrl);
@@ -93,14 +123,13 @@ export function getProductDescription(product: Product): string {
   if (fromBackend) return fromBackend;
   const slug = getImageSlug(product.image_url);
   if (slug && CATALOG[slug]) return CATALOG[slug].description;
-  const category = product.category ? `دستهٔ ${product.category}` : 'تنقلات';
-  return `${product.name} از ${category}، دست‌چین‌شده و آمادهٔ ارسال به سراسر کشور.`;
+  const category = product.category ? `دستهٔ ${product.category}` : 'محصولات';
+  return `${product.name} از ${category}؛ آمادهٔ ارسال به سراسر کشور.`;
 }
 
 /**
- * Real image files are served from the database: `/media/products/<slug>.svg`, admin uploads under
- * `/media/uploads/...` or `/uploads/...`, plus absolute/data URLs. Any root-relative `/...` path is an
- * actual `<img>` source; only products with no image fall back to the inline `PackShot`.
+ * Real image files are served from the database: `/media/products/<slug>.webp`, admin uploads under
+ * `/media/uploads/...` or `/uploads/...`, plus absolute/data URLs.
  */
 export function isUploadedImage(imageUrl: string | null | undefined): boolean {
   if (!imageUrl) return false;

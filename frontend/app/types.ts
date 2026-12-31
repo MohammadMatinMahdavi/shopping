@@ -8,6 +8,8 @@ export interface Product {
   stock: number;
   category: string | null;
   weight_grams: number | null;
+  packaging: string | null;
+  flavors: string[];
   image_url: string | null;
   /** Optional SEO fields; used automatically when the backend starts exposing them. */
   slug?: string | null;
@@ -20,12 +22,14 @@ export interface Product {
 
 export interface CartLine {
   productId: number;
+  flavor: string | null;
   quantity: number;
 }
 
 export interface QuoteItem {
   product_id: number;
   name: string;
+  flavor?: string | null;
   quantity: number;
   base_unit_price: number;
   discount_percent: number;
@@ -58,7 +62,7 @@ export interface OrderResponse {
 }
 
 export interface CreateOrderPayload {
-  items: Array<{ product_id: number; quantity: number }>;
+  items: Array<{ product_id: number; flavor?: string | null; quantity: number }>;
   recipient_name: string;
   recipient_phone: string;
   shipping_address: string;
@@ -126,6 +130,7 @@ export interface OrderPaymentResponse {
 export interface ServerOrderItem {
   product_id: number | null;
   name: string;
+  flavor?: string | null;
   quantity: number;
   unit_price: number;
   line_total: number;
@@ -160,6 +165,7 @@ export interface ServerOrder {
 export interface SavedOrderItem {
   productId: number;
   name: string;
+  flavor?: string | null;
   quantity: number;
   unitPrice: number;
   lineTotal: number;

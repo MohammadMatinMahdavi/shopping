@@ -16,7 +16,7 @@ export function absoluteUrl(siteUrl: string, path: string): string {
 /**
  * Stable, human-readable product slug.
  * - Uploaded photos / unknown art fall back to an id-based slug that never changes.
- * - Built-in pack art exposes its ASCII slug (e.g. «chips-salt»).
+ * - Seeded product photos expose their ASCII slug (e.g. «traditional-chips»).
  */
 export function getProductSlug(product: Pick<Product, 'id' | 'image_url' | 'slug'>): string {
   const explicit = product.slug?.trim();

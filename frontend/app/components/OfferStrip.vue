@@ -90,7 +90,7 @@ function qtyInCart(productId: number) {
               تخفیف‌های <span class="fx-text-gradient">خوشمزه</span>، فقط تا پایان امشب!
             </h2>
             <p class="mt-2 max-w-xl text-sm leading-7 text-cream-100/65">
-              روی خوشمزه‌ترین تنقلات پخش پرویز نیا تخفیف خورده؛ قبل از تموم شدن موجودی، سهمت رو بردار.
+              روی خوشمزه‌ترین محصولات پخش پرویز نیا تخفیف خورده؛ قبل از تموم شدن موجودی، سهمت رو بردار.
             </p>
           </div>
 
@@ -169,10 +169,10 @@ function qtyInCart(productId: number) {
               <div class="flex items-start justify-between gap-2">
                 <h3 class="truncate text-[15.5px] font-extrabold text-ink-900">{{ product.name }}</h3>
                 <span
-                  v-if="product.weight_grams"
+                  v-if="product.packaging"
                   class="mt-0.5 shrink-0 rounded-full bg-cream-200 px-2 py-0.5 text-[10px] font-semibold text-ink-500"
                 >
-                  {{ faNumber(product.weight_grams) }} گرم
+                  {{ product.packaging }}
                 </span>
               </div>
 
@@ -191,8 +191,8 @@ function qtyInCart(productId: number) {
                   v-if="product.stock > 0"
                   type="button"
                   class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink-900 text-cream-50 shadow-card transition hover:bg-brand-500 active:scale-90"
-                  :aria-label="`افزودن ${product.name} به سبد خرید`"
-                  @click="shop.addItem(product.id)"
+                  :aria-label="`مشاهدهٔ مشخصات و انتخاب ${product.name}`"
+                  @click="shop.openQuickView(product.id)"
                 >
                   <Plus :size="19" :stroke-width="2.5" />
                 </button>

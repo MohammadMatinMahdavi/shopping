@@ -29,11 +29,11 @@ const phone = '09124521230';
               id="brand-promo-heading"
               class="mt-4 font-display text-[30px] leading-[1.45] text-ink-900 sm:text-[42px]"
             >
-              پخش تخصصی <span class="fx-text-gradient">تنقلات فله</span> در ایران
+              پخش تخصصی <span class="fx-text-gradient">خوراکی و اسنک</span> در ایران
             </h2>
             <p class="mx-auto mt-4 max-w-xl text-[15px] leading-8 text-ink-600 lg:mx-0">
-              از چیپس و پفک و لواشک تا شکلات، آجیل و نوشیدنی؛ پخش پرویز نیا تنقلات خوشمزه و باکیفیت را با قیمتی منصفانه
-              و ارسال رایگان به دستت می‌رساند. تازه، دست‌چین‌شده و با عشق انتخاب‌شده برای هر دورهمی.
+              از چیپس و پفک و پفیلا تا شکلات، بیسکویت و غلات صبحانه؛ پخش پرویز نیا خوراکی‌های خوشمزه و باکیفیت را با قیمتی
+              منصفانه و ارسال رایگان به دستت می‌رساند. اصل، تازه و با عشق انتخاب‌شده برای هر دورهمی.
             </p>
 
             <div class="mt-6 flex flex-wrap justify-center gap-2.5 lg:justify-start">
@@ -78,7 +78,7 @@ const phone = '09124521230';
             <div class="animate-float-soft relative w-full max-w-[330px] rounded-[32px] bg-cream-50 p-2 shadow-lift ring-1 ring-ink-900/10 sm:max-w-[360px]">
               <img
                 :src="'/media/brand/promo.jpg'"
-                alt="پخش پرویز نیا؛ بازرگانی و پخش تخصصی تنقلات فله در ایران"
+                alt="پخش پرویز نیا؛ بازرگانی و پخش تخصصی خوراکی و اسنک در ایران"
                 width="1024"
                 height="1536"
                 loading="lazy"

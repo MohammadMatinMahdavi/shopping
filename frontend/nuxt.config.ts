@@ -78,7 +78,7 @@ export default defineNuxtConfig({
       viewport: 'width=device-width, initial-scale=1',
       meta: [{ key: 'theme-color', name: 'theme-color', content: '#FAF5EC' }],
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
-      title: 'پخش پرویز نیا | فروشگاه آنلاین تنقلات و خوراکی‌های خاص',
+      title: 'پخش پرویز نیا | فروشگاه آنلاین چیپس، پفک، شکلات و غلات صبحانه',
       script: [
         {
           key: 'snack-shop-theme',

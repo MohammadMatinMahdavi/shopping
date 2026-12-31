@@ -27,8 +27,12 @@ import { toEnglishDigits } from '../lib/format';
 const shop = useShopStore();
 
 // Decorative products on the brand panel come from the live catalog (database media).
-const chipsProduct = computed(() => shop.products.find((p) => getImageSlug(p.image_url) === 'chips-salt') ?? null);
-const chocProduct = computed(() => shop.products.find((p) => getImageSlug(p.image_url) === 'dark-chocolate') ?? null);
+const chipsProduct = computed(
+  () => shop.products.find((p) => getImageSlug(p.image_url) === 'traditional-chips') ?? shop.products[0] ?? null,
+);
+const chocProduct = computed(
+  () => shop.products.find((p) => getImageSlug(p.image_url) === 'choco-stick') ?? shop.products[1] ?? null,
+);
 
 const form = reactive({ name: '', phone: '', password: '' });
 const errors = reactive({ name: '', phone: '', password: '' });
@@ -213,17 +217,17 @@ async function onSubmit() {
               <div class="absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 bg-white/[.04]"></div>
               <ProductVisual
                 :image-url="chipsProduct?.image_url"
-                :name="chipsProduct?.name ?? 'چیپس نمکی'"
-                :weight="chipsProduct?.weight_grams ?? 90"
-                slug="chips-salt"
+                :name="chipsProduct?.name ?? 'چیپس سنتی'"
+                :weight="chipsProduct?.weight_grams ?? 5000"
+                slug="traditional-chips"
                 class="absolute left-[8%] top-4 w-32 -rotate-6 animate-float-soft drop-shadow-[0_22px_18px_rgba(0,0,0,.35)]"
                 style="--rot: -6deg"
               />
               <ProductVisual
                 :image-url="chocProduct?.image_url"
-                :name="chocProduct?.name ?? 'شکلات تلخ'"
-                :weight="chocProduct?.weight_grams ?? 100"
-                slug="dark-chocolate"
+                :name="chocProduct?.name ?? 'شوکو استیک'"
+                :weight="chocProduct?.weight_grams ?? 5000"
+                slug="choco-stick"
                 class="absolute right-[6%] top-8 w-32 rotate-6 animate-float-soft drop-shadow-[0_22px_18px_rgba(0,0,0,.35)]"
                 style="--rot: 6deg; animation-delay: -2.4s"
               />

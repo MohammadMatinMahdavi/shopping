@@ -10,13 +10,13 @@ const features = [
   },
   {
     title: 'کیفیت تضمینی',
-    text: 'تنقلات دست‌چین‌شده با بهترین مواد اولیه و بسته‌بندی مطمئن.',
+    text: 'محصولات اصل و اورجینال با بهترین مواد اولیه و بسته‌بندی مطمئن.',
     icon: BadgeCheck,
     tone: 'bg-leaf-100 text-leaf-600',
   },
   {
     title: 'تنوع بی‌نظیر',
-    text: 'از چیپس و پفک تا آجیل و نوشیدنی؛ برای هر سلیقه‌ای چیزی داریم.',
+    text: 'از چیپس و پفک تا شکلات و غلات صبحانه؛ برای هر سلیقه‌ای چیزی داریم.',
     icon: Cookie,
     tone: 'bg-saffron-100 text-saffron-500',
   },
@@ -45,10 +45,10 @@ const features = [
             </span>
             چرا پخش پرویز نیا؟
           </span>
-          <h2 class="mt-3 text-[28px] font-extrabold leading-tight text-ink-900 sm:text-[36px]">خرید تنقلات، راحت‌تر از همیشه</h2>
+          <h2 class="mt-3 text-[28px] font-extrabold leading-tight text-ink-900 sm:text-[36px]">خرید خوراکی و اسنک، راحت‌تر از همیشه</h2>
         </div>
         <p class="max-w-md text-[15px] leading-8 text-ink-500">
-          ما فقط تنقلات نمی‌فروشیم؛ حواسمان هست که سفارشت تازه، سالم و سریع به دستت برسد.
+          ما فقط خوراکی نمی‌فروشیم؛ حواسمان هست که سفارشت تازه، سالم و سریع به دستت برسد.
         </p>
       </div>
 
